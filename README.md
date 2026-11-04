@@ -90,7 +90,19 @@ draft: false
 
 文章使用的图片建议放在 `src/assets/images/`，Astro 会在构建时压缩并生成适合浏览器的格式。头像文件是 `src/assets/images/avatar.jpg`；当前 Logo 是 `public/logo.jpg`。
 
-### 表格与流程图
+### 行内代码、表格与流程图
+
+行内代码使用英文反引号包裹，单个或成对的双反引号均可，网站会自动显示为等宽字体和浅色底纹：
+
+```markdown
+调用 `mm_malloc` 分配内存，使用 `std::vector<int>` 保存数据。
+```
+
+数学公式使用 `$...$`（行内）或 `$$...$$`（独立公式块），不要放进行内代码中，否则会原样显示 LaTeX 命令：
+
+```markdown
+集合 $A \subseteq T$，顶点数为 $\lvert V \rvert$。
+```
 
 Markdown 表格需要表头和分隔行，表格前后留一行空行：
 
