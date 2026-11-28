@@ -1,0 +1,245 @@
+---
+import './xv6-diagrams.css';
+---
+
+<div class="xv6-widget not-prose" data-xv6-setyield>
+  <div class="xv6-bar">
+    <div class="xv6-btn-group">
+      <button type="button" data-step="0" class="xv6-btn is-active">完整总览</button>
+      <button type="button" data-step="1" class="xv6-btn">① 设定时间片</button>
+      <button type="button" data-step="2" class="xv6-btn">② 第 1~4 拍继续跑</button>
+      <button type="button" data-step="3" class="xv6-btn">③ 第 5 拍达标放锁</button>
+      <button type="button" data-step="4" class="xv6-btn">④ yield() 切进程</button>
+    </div>
+    <div class="xv6-btn-group">
+      <button type="button" data-nav="prev" class="xv6-btn">上一步</button>
+      <button type="button" data-nav="next" class="xv6-btn">下一步</button>
+    </div>
+  </div>
+
+  <div class="xv6-svg-wrap">
+    <svg viewBox="0 0 780 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="set_yield 自定义时间片控制流程图">
+      <defs>
+        <marker id="sy-arrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-primary)" />
+        </marker>
+        <marker id="sy-arrW" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-warning)" />
+        </marker>
+        <marker id="sy-arrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-success)" />
+        </marker>
+      </defs>
+
+      <rect x="4" y="4" width="772" height="122" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.2" />
+      <text x="16" y="22" font-size="12" font-weight="600" fill="var(--xv6-fg)">用户态 (User Mode，单核 CPUS=1)</text>
+
+      <line x1="12" y1="142" x2="768" y2="142" stroke="var(--xv6-border)" stroke-width="1.2" stroke-dasharray="5 4" />
+      <rect x="275" y="132" width="230" height="20" rx="4" fill="var(--xv6-bg)" />
+      <text x="390" y="146" text-anchor="middle" font-size="11" fill="var(--xv6-muted)">用户态 / 内核态边界 (ecall / 时钟中断 / sret)</text>
+
+      <rect x="4" y="158" width="772" height="140" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.2" />
+      <text x="16" y="176" font-size="12" font-weight="600" fill="var(--xv6-fg)">内核态 (Kernel Mode)</text>
+
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+        <g data-node="u1">
+          <rect x="14" y="34" width="150" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <text x="23" y="53" font-size="11" font-weight="700" fill="var(--xv6-primary)">① 父进程设时间片</text>
+          <text x="23" y="72" font-size="11" fill="var(--xv6-fg)">set_yield(5)</text>
+          <text x="23" y="92" font-size="11" fill="var(--xv6-muted)">ecall 进入内核配置</text>
+        </g>
+
+        <g data-node="u2">
+          <rect x="190" y="34" width="176" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.5" />
+          <text x="199" y="53" font-size="11" font-weight="700" fill="var(--xv6-warning)">② 父进程连续运行 P[i]</text>
+          <text x="199" y="72" font-size="11" fill="var(--xv6-fg)">第 1~4 次时钟滴答</text>
+          <text x="199" y="92" font-size="11" fill="var(--xv6-muted)">未满 5 ticks, 立刻恢复</text>
+        </g>
+
+        <g data-node="u3">
+          <rect x="392" y="34" width="166" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.5" />
+          <text x="401" y="53" font-size="11" font-weight="700" fill="var(--xv6-warning)">③ 时间片耗尽</text>
+          <text x="401" y="72" font-size="11" fill="var(--xv6-fg)">第 5 次时钟滴答到来</text>
+          <text x="401" y="92" font-size="11" fill="var(--xv6-muted)">陷入 usertrap() 判定</text>
+        </g>
+
+        <g data-node="u4">
+          <rect x="584" y="34" width="180" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-success)" stroke-width="1.5" />
+          <text x="593" y="53" font-size="11" font-weight="700" fill="var(--xv6-success)">④ 切给子进程运行 C[i]</text>
+          <text x="593" y="72" font-size="11" fill="var(--xv6-fg)">子进程 yield_ticks = 1</text>
+          <text x="593" y="92" font-size="11" fill="var(--xv6-muted)">1 tick 后再切回父进程</text>
+        </g>
+      </g>
+
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+        <g data-node="k1">
+          <rect x="14" y="188" width="166" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <text x="23" y="206" font-size="11" font-weight="700" fill="var(--xv6-primary)">sys_set_yield(5)</text>
+          <text x="23" y="225" font-size="11" fill="var(--xv6-fg)">acquire(&amp;p-&gt;lock)</text>
+          <text x="23" y="243" font-size="11" fill="var(--xv6-fg)">p-&gt;yield_ticks = 5</text>
+          <text x="23" y="261" font-size="11" fill="var(--xv6-fg)">p-&gt;tick_count = 0</text>
+          <text x="23" y="277" font-size="11" fill="var(--xv6-muted)">release(&amp;p-&gt;lock) → 返回</text>
+        </g>
+
+        <g data-node="k2">
+          <rect x="194" y="188" width="176" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.5" />
+          <text x="203" y="206" font-size="11" font-weight="700" fill="var(--xv6-warning)">usertrap() [第 1~4 拍]</text>
+          <text x="203" y="225" font-size="11" fill="var(--xv6-fg)">acquire(&amp;p-&gt;lock)</text>
+          <text x="203" y="243" font-size="11" fill="var(--xv6-fg)">tick_count++ (1..4 &lt; 5)</text>
+          <text x="203" y="261" font-size="11" fill="var(--xv6-fg)">should_yield = 0</text>
+          <text x="203" y="277" font-size="11" fill="var(--xv6-muted)">release → 不切, 回原进程</text>
+        </g>
+
+        <g data-node="k3">
+          <rect x="384" y="188" width="194" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.5" />
+          <text x="393" y="206" font-size="11" font-weight="700" fill="var(--xv6-warning)">usertrap() [第 5 拍]</text>
+          <text x="393" y="225" font-size="11" fill="var(--xv6-fg)">acquire(&amp;p-&gt;lock)</text>
+          <text x="393" y="243" font-size="11" fill="var(--xv6-fg)">tick_count++ == 5 → 归 0</text>
+          <text x="393" y="261" font-size="11" fill="var(--xv6-fg)">should_yield = 1</text>
+          <text x="393" y="277" font-size="11" font-weight="600" fill="var(--xv6-warning)">release(&amp;p-&gt;lock) 先放锁</text>
+        </g>
+
+        <g data-node="k4">
+          <rect x="592" y="188" width="172" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-success)" stroke-width="1.5" />
+          <text x="601" y="206" font-size="11" font-weight="700" fill="var(--xv6-success)">yield() → scheduler()</text>
+          <text x="601" y="225" font-size="11" fill="var(--xv6-fg)">acquire(&amp;p-&gt;lock)</text>
+          <text x="601" y="243" font-size="11" fill="var(--xv6-fg)">p-&gt;state = RUNNABLE</text>
+          <text x="601" y="261" font-size="11" fill="var(--xv6-fg)">sched() 切回调度器</text>
+          <text x="601" y="277" font-size="11" fill="var(--xv6-muted)">选中子进程 → sret 运行</text>
+        </g>
+      </g>
+
+      <path data-arrow="1a" d="M 74 110 L 74 186" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#sy-arrP)" />
+      <path data-arrow="1b" d="M 140 188 C 140 148, 224 148, 224 112" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#sy-arrP)" />
+      <path data-arrow="2a" d="M 262 110 L 262 186" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#sy-arrW)" />
+      <path data-arrow="2b" d="M 314 188 L 314 112" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#sy-arrW)" />
+      <path data-arrow="2c" d="M 366 72 L 390 72" fill="none" stroke="var(--xv6-warning)" stroke-width="1.8" marker-end="url(#sy-arrW)" />
+      <path data-arrow="3" d="M 476 110 L 476 186" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#sy-arrW)" />
+      <path data-arrow="4a" d="M 578 236 L 590 236" fill="none" stroke="var(--xv6-success)" stroke-width="2" marker-end="url(#sy-arrS)" />
+      <path data-arrow="4b" d="M 678 188 L 678 112" fill="none" stroke="var(--xv6-success)" stroke-width="2" marker-end="url(#sy-arrS)" />
+    </svg>
+  </div>
+
+  <div class="xv6-footer">
+    <div class="xv6-stats">
+      <span><span class="xv6-stats-label">yield_ticks:</span> <strong data-st="limit"></strong></span>
+      <span><span class="xv6-stats-label">tick_count:</span> <strong data-st="count"></strong></span>
+      <span><span class="xv6-stats-label">should_yield:</span> <strong data-st="should"></strong></span>
+      <span><span class="xv6-stats-label">p-&gt;lock:</span> <strong data-st="lock"></strong></span>
+    </div>
+    <div class="xv6-desc" data-st="desc"></div>
+  </div>
+</div>
+
+<script>
+  interface SetYieldStep {
+    nodes: string[];
+    arrows: string[];
+    limit: string;
+    count: string;
+    should: string;
+    lock: string;
+    desc: string;
+  }
+
+  const SETYIELD_STEPS: Record<number, SetYieldStep> = {
+    0: {
+      nodes: ['u1', 'u2', 'u3', 'u4', 'k1', 'k2', 'k3', 'k4'],
+      arrows: ['1a', '1b', '2a', '2b', '2c', '3', '4a', '4b'],
+      limit: '5 (父) / 1 (子)',
+      count: '0 → 1..4 → 5(归0)',
+      should: '0 (前4拍) → 1 (第5拍)',
+      lock: '更新完必须先释放再 yield',
+      desc: '完整流程总览：通过 sys_set_yield(5) 配置时间片；前 4 次时钟中断仅递增 tick_count 并直接返回原进程，第 5 次达标后清零计数、释放 p->lock，再调用 yield() 切换至子进程。',
+    },
+    1: {
+      nodes: ['u1', 'k1', 'u2'],
+      arrows: ['1a', '1b'],
+      limit: '0 → 5',
+      count: '0',
+      should: '—',
+      lock: 'acquire → 更新 → release',
+      desc: '① 设定时间片：父进程调用 set_yield(5) 进入 sys_set_yield()，校验 n >= 0 后持 p->lock 写入 yield_ticks = 5、重置 tick_count = 0，释放锁后返回用户态。',
+    },
+    2: {
+      nodes: ['u2', 'k2'],
+      arrows: ['2a', '2b'],
+      limit: '5',
+      count: '1 → 2 → 3 → 4',
+      should: '0 (不让出)',
+      lock: 'acquire → 计数 → release',
+      desc: '② 前 4 次时钟中断：usertrap() 收到时钟中断 (which_dev == 2) 后累加 tick_count，因未满 5，置 should_yield = 0，释放 p->lock 后跳过 yield()，直接 sret 回到父进程继续跑。',
+    },
+    3: {
+      nodes: ['u3', 'k3'],
+      arrows: ['2c', '3'],
+      limit: '5',
+      count: '5 → 归 0',
+      should: '1 (准备让出)',
+      lock: '必须先 release(&p->lock)',
+      desc: '③ 第 5 次时钟中断：tick_count 达到 yield_ticks (5)，置 should_yield = 1 并将 tick_count 归零，随后立刻 release(&p->lock)——因为下一行 yield() 内部会再次申请同一把锁。',
+    },
+    4: {
+      nodes: ['k3', 'k4', 'u4'],
+      arrows: ['4a', '4b'],
+      limit: '切换至子进程 (1)',
+      count: '0',
+      should: '1 (已执行 yield)',
+      lock: '由 yield() 重新加锁并交由调度器释放',
+      desc: '④ 切换进程：yield() 获取 p->lock 将父进程标记为 RUNNABLE 并调用 sched() 切回调度器；在 CPUS=1 下调度器选中子进程运行，从而呈现出 5:1 的运行时间配比。',
+    },
+  };
+
+  function initSetYieldDiagrams() {
+    document.querySelectorAll<HTMLElement>('[data-xv6-setyield]').forEach((root) => {
+      if (root.dataset.initialized === '1') return;
+      root.dataset.initialized = '1';
+
+      const stepBtns = root.querySelectorAll<HTMLButtonElement>('[data-step]');
+      const nodes = root.querySelectorAll<SVGElement>('[data-node]');
+      const arrows = root.querySelectorAll<SVGElement>('[data-arrow]');
+      let cur = 0;
+
+      function render() {
+        const d = SETYIELD_STEPS[cur];
+        stepBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.step) === cur));
+        nodes.forEach((el) => el.setAttribute('opacity', d.nodes.includes(el.dataset.node || '') ? '1' : '0.24'));
+        arrows.forEach((el) => {
+          const on = d.arrows.includes(el.dataset.arrow || '');
+          el.setAttribute('opacity', on ? '1' : '0.18');
+          el.classList.toggle('xv6-flow-active', on && cur !== 0);
+        });
+
+        const setText = (key: string, val: string) => {
+          const el = root.querySelector<HTMLElement>(`[data-st="${key}"]`);
+          if (el) el.textContent = val;
+        };
+        setText('limit', d.limit);
+        setText('count', d.count);
+        setText('should', d.should);
+        setText('lock', d.lock);
+        setText('desc', d.desc);
+      }
+
+      stepBtns.forEach((b) =>
+        b.addEventListener('click', () => {
+          cur = Number(b.dataset.step || '0');
+          render();
+        })
+      );
+      root.querySelector<HTMLButtonElement>('[data-nav="prev"]')?.addEventListener('click', () => {
+        cur = cur === 0 ? 4 : cur - 1;
+        render();
+      });
+      root.querySelector<HTMLButtonElement>('[data-nav="next"]')?.addEventListener('click', () => {
+        cur = (cur + 1) % 5;
+        render();
+      });
+
+      render();
+    });
+  }
+
+  initSetYieldDiagrams();
+  document.addEventListener('astro:page-load', initSetYieldDiagrams);
+</script>

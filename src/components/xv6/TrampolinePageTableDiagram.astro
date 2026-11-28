@@ -1,0 +1,249 @@
+---
+import './xv6-diagrams.css';
+---
+
+<div class="xv6-widget not-prose" data-xv6-trampoline>
+  <div class="xv6-bar">
+    <div class="xv6-btn-group">
+      <button type="button" data-mode="before" class="xv6-btn is-active">① 切页表前（用户页表）</button>
+      <button type="button" data-mode="after" class="xv6-btn">② 切页表瞬间（内核页表）</button>
+      <button type="button" data-mode="crash" class="xv6-btn">反例（未等址映射）</button>
+    </div>
+    <div class="xv6-hud">
+      <span class="xv6-pill">PC: <strong data-hud-pc>0x3ffffff090</strong></span>
+      <span class="xv6-pill" data-hud-satp>satp = 用户页表</span>
+    </div>
+  </div>
+
+  <div class="xv6-svg-wrap">
+    <svg viewBox="0 0 780 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="用户页表、内核页表与物理内存映射示意">
+      <defs>
+        <marker id="tp-arrWarn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-warning)" />
+        </marker>
+        <marker id="tp-arrSucc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-success)" />
+        </marker>
+        <marker id="tp-arrMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-muted)" />
+        </marker>
+        <marker id="tp-arrErr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-error)" />
+        </marker>
+      </defs>
+
+      <g font-size="12" font-weight="600">
+        <rect data-col-user x="6" y="4" width="224" height="308" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.5" />
+        <text x="118" y="24" text-anchor="middle" fill="var(--xv6-fg)">用户页表 (User Page Table)</text>
+        <text x="118" y="39" text-anchor="middle" font-size="11" font-weight="400" fill="var(--xv6-muted)">虚拟地址 VA → 页表项 PTE</text>
+
+        <rect x="274" y="4" width="232" height="308" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.5" />
+        <text x="390" y="24" text-anchor="middle" fill="var(--xv6-fg)">物理内存 (RAM 4KB 页框)</text>
+        <text x="390" y="39" text-anchor="middle" font-size="11" font-weight="400" fill="var(--xv6-muted)">真实存放指令与数据的内存页</text>
+
+        <rect data-col-kern x="550" y="4" width="224" height="308" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.5" />
+        <text x="662" y="24" text-anchor="middle" fill="var(--xv6-fg)">内核页表 (Kernel Page Table)</text>
+        <text x="662" y="39" text-anchor="middle" font-size="11" font-weight="400" fill="var(--xv6-muted)">虚拟地址 VA → 页表项 PTE</text>
+      </g>
+
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+        <rect x="16" y="52" width="204" height="66" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.8" />
+        <text x="24" y="69" font-size="11" font-weight="700" fill="var(--xv6-warning)">VA: 0x3ffffff000 (TRAMPOLINE)</text>
+        <text x="24" y="86" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x80005000</text>
+        <text x="24" y="104" font-size="11" fill="var(--xv6-muted)">权限: [R] [X] 无 U 位 (仅 S 态可读)</text>
+
+        <rect x="16" y="132" width="204" height="62" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <text x="24" y="149" font-size="11" font-weight="600" fill="var(--xv6-fg)">VA: 0x3fffffe000 (TRAPFRAME)</text>
+        <text x="24" y="166" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x87f12000</text>
+        <text x="24" y="183" font-size="11" fill="var(--xv6-muted)">权限: [R] [W] 无 U 位 (仅 S 态可读写)</text>
+
+        <rect x="16" y="210" width="204" height="62" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <text x="24" y="227" font-size="11" font-weight="600" fill="var(--xv6-fg)">VA: 0x0000000000 (用户程序)</text>
+        <text x="24" y="244" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x87f01000</text>
+        <text x="24" y="261" font-size="11" fill="var(--xv6-muted)">权限: [R] [W] [X] [U] (用户可用)</text>
+
+        <text x="118" y="295" text-anchor="middle" font-size="11" fill="var(--xv6-muted)">※ 看不到内核代码段 (0x80001000)</text>
+      </g>
+
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+        <rect x="284" y="50" width="212" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="2" />
+        <text x="292" y="66" font-size="11" font-weight="700" fill="var(--xv6-primary)">物理页 0x80005000 (trampoline.S)</text>
+        <rect data-instr="1" x="292" y="74" width="196" height="20" rx="3" fill="transparent" />
+        <text x="297" y="88" font-size="11" fill="var(--xv6-fg)">+0x90: csrw satp, t1  (切页表)</text>
+        <rect data-instr="2" x="292" y="96" width="196" height="20" rx="3" fill="transparent" />
+        <text x="297" y="110" font-size="11" fill="var(--xv6-fg)">+0x94: sfence.vma     (清 TLB)</text>
+        <rect data-instr="3" x="292" y="118" width="196" height="20" rx="3" fill="transparent" />
+        <text x="297" y="132" font-size="11" fill="var(--xv6-fg)">+0x98: jalr t0        (跳 usertrap)</text>
+
+        <rect x="284" y="156" width="212" height="44" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <text x="292" y="173" font-size="11" font-weight="600" fill="var(--xv6-fg)">物理页 0x87f12000 (p-&gt;trapframe)</text>
+        <text x="292" y="190" font-size="11" fill="var(--xv6-muted)">存用户 31 寄存器 + kernel_satp/sp</text>
+
+        <rect x="284" y="210" width="212" height="44" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <text x="292" y="227" font-size="11" font-weight="600" fill="var(--xv6-fg)">物理页 0x80001000 (内核代码)</text>
+        <text x="292" y="244" font-size="11" fill="var(--xv6-muted)">usertrap() / syscall() / trap.c</text>
+
+        <rect x="284" y="262" width="212" height="40" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <text x="292" y="279" font-size="11" font-weight="600" fill="var(--xv6-fg)">物理页 0x87f01000 (用户代码)</text>
+        <text x="292" y="294" font-size="11" fill="var(--xv6-muted)">main() / write() / ecall</text>
+      </g>
+
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+        <rect data-k-tramp-box x="560" y="52" width="204" height="66" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-success)" stroke-width="1.8" />
+        <text data-k-tramp-title x="568" y="69" font-size="11" font-weight="700" fill="var(--xv6-success)">VA: 0x3ffffff000 (TRAMPOLINE)</text>
+        <text data-k-tramp-pa x="568" y="86" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x80005000 (同一页)</text>
+        <text data-k-tramp-perm x="568" y="104" font-size="11" fill="var(--xv6-muted)">权限: [R] [X] 无 U 位</text>
+
+        <rect x="560" y="132" width="204" height="62" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <text x="568" y="149" font-size="11" font-weight="600" fill="var(--xv6-fg)">VA: 0x87f12000 (直接映射)</text>
+        <text x="568" y="166" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x87f12000</text>
+        <text x="568" y="183" font-size="11" fill="var(--xv6-muted)">内核用 p-&gt;trapframe 直接访问</text>
+
+        <rect x="560" y="210" width="204" height="62" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <text x="568" y="227" font-size="11" font-weight="600" fill="var(--xv6-fg)">VA: 0x80001000 (内核代码)</text>
+        <text x="568" y="244" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x80001000</text>
+        <text x="568" y="261" font-size="11" fill="var(--xv6-muted)">权限: [R] [X] (usertrap 在此)</text>
+
+        <text x="662" y="295" text-anchor="middle" font-size="11" fill="var(--xv6-muted)">※ 没有 0x3fffffe000 的映射</text>
+      </g>
+
+      <path data-arrow="u-tramp" d="M 220 84 C 248 84, 254 84, 282 84" fill="none" stroke="var(--xv6-warning)" stroke-width="2.5" marker-end="url(#tp-arrWarn)" />
+      <path data-arrow="u-tf" d="M 220 163 C 250 163, 254 176, 282 176" fill="none" stroke="var(--xv6-muted)" stroke-width="1.3" opacity="0.55" marker-end="url(#tp-arrMuted)" />
+      <path d="M 220 241 C 250 241, 254 282, 282 282" fill="none" stroke="var(--xv6-muted)" stroke-width="1.2" opacity="0.35" marker-end="url(#tp-arrMuted)" />
+
+      <path data-arrow="k-tramp" d="M 560 84 C 532 84, 526 106, 498 106" fill="none" stroke="var(--xv6-success)" stroke-width="2.5" marker-end="url(#tp-arrSucc)" />
+      <path data-arrow="k-tf" d="M 560 163 C 530 163, 526 176, 498 176" fill="none" stroke="var(--xv6-muted)" stroke-width="1.3" opacity="0.55" marker-end="url(#tp-arrMuted)" />
+      <path data-arrow="k-code" d="M 560 241 C 530 241, 526 232, 498 232" fill="none" stroke="var(--xv6-muted)" stroke-width="1.4" opacity="0.45" marker-end="url(#tp-arrMuted)" />
+
+      <g data-crash-badge visibility="hidden">
+        <rect x="498" y="64" width="60" height="42" rx="6" fill="var(--xv6-error)" />
+        <text x="528" y="82" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">查表失败</text>
+        <text x="528" y="97" text-anchor="middle" font-size="10" fill="#ffffff">取指异常</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="xv6-footer">
+    <div class="xv6-desc" data-caption></div>
+  </div>
+</div>
+
+<script>
+  function initTrampolineDiagrams() {
+    document.querySelectorAll<HTMLElement>('[data-xv6-trampoline]').forEach((root) => {
+      if (root.dataset.initialized === '1') return;
+      root.dataset.initialized = '1';
+
+      const buttons = root.querySelectorAll<HTMLButtonElement>('[data-mode]');
+      const hudPc = root.querySelector<HTMLElement>('[data-hud-pc]');
+      const hudSatp = root.querySelector<HTMLElement>('[data-hud-satp]');
+      const caption = root.querySelector<HTMLElement>('[data-caption]');
+      const colUser = root.querySelector<SVGElement>('[data-col-user]');
+      const colKern = root.querySelector<SVGElement>('[data-col-kern]');
+      const arrowUTramp = root.querySelector<SVGElement>('[data-arrow="u-tramp"]');
+      const arrowUTf = root.querySelector<SVGElement>('[data-arrow="u-tf"]');
+      const arrowKTramp = root.querySelector<SVGElement>('[data-arrow="k-tramp"]');
+      const arrowKTf = root.querySelector<SVGElement>('[data-arrow="k-tf"]');
+      const arrowKCode = root.querySelector<SVGElement>('[data-arrow="k-code"]');
+      const instr1 = root.querySelector<SVGElement>('[data-instr="1"]');
+      const instr2 = root.querySelector<SVGElement>('[data-instr="2"]');
+      const instr3 = root.querySelector<SVGElement>('[data-instr="3"]');
+      const kBox = root.querySelector<SVGElement>('[data-k-tramp-box]');
+      const kTitle = root.querySelector<SVGElement>('[data-k-tramp-title]');
+      const kPa = root.querySelector<SVGElement>('[data-k-tramp-pa]');
+      const kPerm = root.querySelector<SVGElement>('[data-k-tramp-perm]');
+      const crashBadge = root.querySelector<SVGElement>('[data-crash-badge]');
+
+      function setMode(mode: string) {
+        buttons.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.mode === mode));
+
+        instr1?.setAttribute('fill', 'transparent');
+        instr2?.setAttribute('fill', 'transparent');
+        instr3?.setAttribute('fill', 'transparent');
+        arrowUTramp?.classList.remove('xv6-flow-active');
+        arrowKTramp?.classList.remove('xv6-flow-active');
+        crashBadge?.setAttribute('visibility', 'hidden');
+
+        kBox?.setAttribute('stroke', 'var(--xv6-success)');
+        kTitle?.setAttribute('fill', 'var(--xv6-success)');
+        if (kTitle) kTitle.textContent = 'VA: 0x3ffffff000 (TRAMPOLINE)';
+        if (kPa) kPa.textContent = 'PTE → PA: 0x80005000 (同一页)';
+        if (kPerm) kPerm.textContent = '权限: [R] [X] 无 U 位';
+        arrowKTramp?.setAttribute('stroke', 'var(--xv6-success)');
+        arrowKTramp?.setAttribute('marker-end', 'url(#tp-arrSucc)');
+
+        if (mode === 'before') {
+          if (hudPc) hudPc.textContent = '0x3ffffff090';
+          if (hudSatp) {
+            hudSatp.textContent = 'satp = 用户页表';
+            hudSatp.style.color = 'var(--xv6-warning)';
+          }
+          colUser?.setAttribute('stroke', 'var(--xv6-warning)');
+          colKern?.setAttribute('stroke', 'var(--xv6-card-border)');
+          arrowUTramp?.setAttribute('opacity', '1');
+          arrowUTramp?.classList.add('xv6-flow-active');
+          arrowUTf?.setAttribute('opacity', '0.85');
+          arrowKTramp?.setAttribute('opacity', '0.22');
+          arrowKTf?.setAttribute('opacity', '0.22');
+          arrowKCode?.setAttribute('opacity', '0.22');
+          instr1?.setAttribute('fill', 'color-mix(in srgb, var(--xv6-warning) 20%, transparent)');
+          if (caption) {
+            caption.textContent =
+              '① 切页表前（查左侧用户页表）：CPU 拿着 PC = 0x3ffffff090 查用户页表的 TRAMPOLINE 表项，找到物理页 0x80005000 中的 csrw satp, t1 并执行。执行完毕后 satp 切换为内核页表，同时 PC 自动 +4 变为 0x3ffffff094。';
+          }
+        } else if (mode === 'after') {
+          if (hudPc) hudPc.textContent = '0x3ffffff094';
+          if (hudSatp) {
+            hudSatp.textContent = 'satp = 内核页表';
+            hudSatp.style.color = 'var(--xv6-success)';
+          }
+          colUser?.setAttribute('stroke', 'var(--xv6-card-border)');
+          colKern?.setAttribute('stroke', 'var(--xv6-success)');
+          arrowUTramp?.setAttribute('opacity', '0.22');
+          arrowUTf?.setAttribute('opacity', '0.22');
+          arrowKTramp?.setAttribute('opacity', '1');
+          arrowKTramp?.classList.add('xv6-flow-active');
+          arrowKTf?.setAttribute('opacity', '0.85');
+          arrowKCode?.setAttribute('opacity', '0.95');
+          instr2?.setAttribute('fill', 'color-mix(in srgb, var(--xv6-success) 20%, transparent)');
+          instr3?.setAttribute('fill', 'color-mix(in srgb, var(--xv6-success) 10%, transparent)');
+          if (caption) {
+            caption.textContent =
+              '② 切页表后瞬间（改查右侧内核页表）：CPU 拿着 PC = 0x3ffffff094 查内核页表。由于内核页表在同一虚拟地址 0x3ffffff000 也映射到物理页 0x80005000，下一条指令 sfence.vma 与 jalr t0 得以连续执行，随后跳入物理页 0x80001000 的 usertrap()。';
+          }
+        } else {
+          if (hudPc) hudPc.textContent = '0x3ffffff094';
+          if (hudSatp) {
+            hudSatp.textContent = 'satp = 内核页表（映射缺失）';
+            hudSatp.style.color = 'var(--xv6-error)';
+          }
+          colUser?.setAttribute('stroke', 'var(--xv6-card-border)');
+          colKern?.setAttribute('stroke', 'var(--xv6-error)');
+          kBox?.setAttribute('stroke', 'var(--xv6-error)');
+          kTitle?.setAttribute('fill', 'var(--xv6-error)');
+          if (kTitle) kTitle.textContent = 'VA: 0x3ffffff000 (未映射)';
+          if (kPa) kPa.textContent = 'PTE → 无效或指向其他物理页';
+          if (kPerm) kPerm.textContent = '无法取到 0x80005094 处指令';
+          arrowUTramp?.setAttribute('opacity', '0.2');
+          arrowUTf?.setAttribute('opacity', '0.2');
+          arrowKTramp?.setAttribute('opacity', '1');
+          arrowKTramp?.setAttribute('stroke', 'var(--xv6-error)');
+          arrowKTramp?.setAttribute('marker-end', 'url(#tp-arrErr)');
+          arrowKTf?.setAttribute('opacity', '0.25');
+          arrowKCode?.setAttribute('opacity', '0.25');
+          crashBadge?.setAttribute('visibility', 'visible');
+          if (caption) {
+            caption.textContent =
+              '反例（未等址映射）：若内核页表没有将 0x3ffffff000 映射到同一物理页 0x80005000，切换 satp 后 CPU 用 PC = 0x3ffffff094 查内核页表会直接触发取指缺页异常，或读到无关数据导致指令流中断。';
+          }
+        }
+      }
+
+      buttons.forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode || 'after')));
+      setMode('after');
+    });
+  }
+
+  initTrampolineDiagrams();
+  document.addEventListener('astro:page-load', initTrampolineDiagrams);
+</script>

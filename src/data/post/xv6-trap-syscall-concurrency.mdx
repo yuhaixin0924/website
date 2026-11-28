@@ -1,0 +1,618 @@
+---
+publishDate: 2026-11-28T00:00:00Z
+title: 'xv6 核心笔记：Trap、System Call 与并发机制'
+excerpt: '基于 MIT 6.S081（xv6-labs-2025），梳理用户态与内核态切换机制、系统调用与时钟中断实操，以及多核锁与并发同步。'
+image: '../../assets/images/xv6-cover.jpg'
+category: '操作系统'
+tags: ['xv6', 'RISC-V', '操作系统', '并发']
+author: 'brokenvase'
+---
+
+import TrampolinePageTableDiagram from '~/components/xv6/TrampolinePageTableDiagram.astro';
+import InterposeFlowDiagram from '~/components/xv6/InterposeFlowDiagram.astro';
+import SetYieldFlowDiagram from '~/components/xv6/SetYieldFlowDiagram.astro';
+import SigalarmFlowDiagram from '~/components/xv6/SigalarmFlowDiagram.astro';
+
+> 基于 MIT 6.S081 / xv6-labs-2025（RISC-V）与课程实验整理。全文分为上下两篇：上篇梳理用户态与内核态切换（Trap / System Call）的核心机制与四个内核实操，下篇系统整理 xv6 的并发原语、同步模式与多核锁优化。
+
+---
+
+## 上篇：Trap 与 System Call
+
+### 1. 用户态、内核态与 Trap 的基本概念
+
+为了保证系统隔离性，避免普通程序误操作影响硬件或其他进程，操作系统将 CPU 划分为两种特权级：
+
+- **用户态（User Mode）**：普通应用程序运行于此，无法直接访问硬件设备或内核内存。
+- **内核态（Kernel Mode）**：操作系统内核运行于此，拥有完整的硬件与内存访问权限。
+
+用户程序需要借助操作系统完成文件读写、进程创建等操作；硬件设备也需要及时通知内核处理事件。**Trap（陷阱）是从用户态进入内核态的统一入口。**
+
+#### 进入内核的三种方式与流程差异
+
+无论由哪种原因从用户态进入内核，前半段都经过相同的入口路径（`uservec` 保存现场并切入内核 → 进入 `usertrap()`）。三者的核心区别体现在触发原因、处理方式以及返回地址上：
+
+| 对比维度 | 系统调用（System Call） | 中断（Interrupt） | 异常（Exception） |
+| :--- | :--- | :--- | :--- |
+| **触发方式** | 程序主动发起（如 `write()`、`fork()`，底层执行 `ecall`） | 外部硬件异步触发（时钟、键盘串口、磁盘等） | 指令执行出错（缺页、访问非法地址、非法指令等） |
+| **内核处理** | 查表执行对应的 `sys_xxx()`，写回返回值 | 调用设备驱动；若为时钟中断，可触发 `yield()` 切换进程 | 可恢复的异常（如缺页）补全映射；不可恢复的异常直接终止进程 |
+| **返回地址** | **`epc + 4`**（跳过已执行的 `ecall`，否则返回后会死循环重复调用） | **直接回 `epc`**（硬件已指向下一条待执行指令，用户程序无感知） | 可恢复异常重跑 **`epc`**；不可恢复异常直接结束进程，不再返回 |
+
+简言之：系统调用完成后前进一条指令（`epc + 4`）；中断处理完原样返回（`epc`）；异常可修复则原地重试，不可修复则终止进程。
+
+---
+
+### 2. 跨边界切换的核心机制
+
+一次从用户态进入内核态并返回的完整路径如下：
+
+```text
+用户代码 (ecall / 中断 / 异常)
+  ──► uservec (保存 31 个用户寄存器, 切换至内核页表与内核栈)
+  ──► usertrap (按原因分流: syscall / 设备与时钟中断 / 异常)
+  ──► userret (切回用户页表, 恢复寄存器, sret 返回用户态)
+```
+
+理解这条路径，抓住以下三个关键设计即可：
+
+1. **为什么 `ecall` 没有指定目标地址却能进入 `uservec`？**  
+   内核每次在返回用户态之前（`prepare_return()`），都会提前将 `uservec` 的地址写入硬件寄存器 `stvec`。之后只要在用户态发生 `ecall`、中断或异常，硬件就会自动将 `pc` 跳转到 `stvec` 指向的 `uservec`。
+
+2. **切换页表瞬间如何保持指令流不断？（`TRAMPOLINE` 与 `TRAPFRAME`）**  
+   - 用户进程与内核各自使用独立的页表。执行切换页表指令（`csrw satp, t1`）时，硬件不会修改 `pc`，下一条指令仍按当前虚拟地址顺序读取。为此，xv6 在**用户页表与内核页表的相同最高虚拟地址 `TRAMPOLINE`（`0x3ffffff000`）处，映射了同一块物理代码页**，保证切换前后取指连续。
+   - 每个进程独占一页 `p->trapframe`，在用户页表映射为 `TRAPFRAME`（`0x3fffffe000`），在内核页表通过直接映射访问同一物理页。它充当用户态与内核态之间保存寄存器、传递参数与返回值的中转区域。
+   - 这两页均不设置 `PTE_U` 权限位，用户态代码无法直接读写，只有进入内核态后才可访问。
+
+<TrampolinePageTableDiagram />
+
+3. **系统调用如何传递参数与结果？**  
+   - 用户态汇编桩（由 `user/usys.pl` 生成）将系统调用号放入 `a7` 后执行 `ecall`；内核 `syscall()` 读取 `p->trapframe->a7` 查表调用对应函数，并将结果写入 `p->trapframe->a0` 作为返回值。
+   - 内核处理函数统一使用 `argint`、`argaddr`、`argstr` 从 `trapframe` 读取参数。对于用户传入的指针或字符串，内核不能直接解引用（页表不同且存在越界风险），必须通过 `copyin` / `copyinstr` 查用户页表校验后再拷贝。
+
+---
+
+### 3. Trap 与 System Call 内核实操
+
+以下四个实操依次覆盖：新增系统调用、在统一分发点拦截系统调用、改造时钟中断调度策略，以及利用时钟中断实现用户态回调。
+
+#### 3.1 新增自定义系统调用（`hello`）
+
+在 xv6 中新增任意系统调用，固定涉及六个文件：
+
+| 步骤 | 文件 | 改动内容 | 作用 |
+| :---: | :--- | :--- | :--- |
+| 1 | `kernel/syscall.h` | `#define SYS_hello 24` | 分配全局唯一的系统调用号 |
+| 2 | `user/user.h` | `int hello(void);` | 提供用户态函数声明 |
+| 3 | `user/usys.pl` | `entry("hello");` | 生成汇编桥接桩（`li a7, SYS_hello; ecall; ret`） |
+| 4 | `kernel/sysproc.c` | 实现 `uint64 sys_hello(void)` | 编写内核侧执行逻辑 |
+| 5 | `kernel/syscall.c` | `extern` 声明并注册到 `syscalls[]` | 将编号挂载到系统调用分发表 |
+| 6 | `Makefile` | 在 `UPROGS` 中添加 `$U/_hello_test\` | 编译并打包用户测试程序 |
+
+核心代码：
+
+```c
+// kernel/sysproc.c
+uint64 sys_hello(void) {
+  printf("Hello, xv6 kernel!\n");
+  return 0;
+}
+
+// kernel/syscall.c
+void syscall(void) {
+  struct proc *p = myproc();
+  int num = p->trapframe->a7;
+  if (num > 0 && num < NELEM(syscalls) && syscalls[num]) {
+    p->trapframe->a0 = syscalls[num]();
+  } else {
+    p->trapframe->a0 = -1;
+  }
+}
+```
+
+> 注意：所有 `sys_*` 内核函数签名均为 `uint64 sys_xxx(void)`，不通过 C 形参传参，带参数的系统调用需使用 `argint` / `argaddr` / `argstr` 读取。
+
+#### 3.2 系统调用拦截与沙箱（`interpose` & `sandbox`）
+
+由于所有系统调用都会经过 `syscall()` 分发，可以在此处对特定进程的系统调用做统一检查。`interpose(mask, path)` 与 `user/sandbox.c` 配合实现路径白名单限制：例如 `SYS_open = 15`（`1 << 15 = 32768`），执行 `sandbox 32768 README cat README` 放行，而 `sandbox 32768 README cat secret` 被内核直接拦截返回 `-1`。
+
+<InterposeFlowDiagram />
+
+1. **在 `struct proc` 中记录策略并管理生命周期（`kernel/proc.h`、`kernel/proc.c`）**：
+   ```c
+   // kernel/proc.h -> struct proc 新增
+   int mask;             // 位掩码：第 num 位为 1 表示检查 SYS_num
+   char path[MAXPATH];   // 允许放行的目标路径
+
+   // allocproc() 初始化，避免复用进程结构体时残留旧策略：
+   p->mask = 0;
+
+   // kfork() 继承给子进程，防止通过 fork 绕过限制：
+   np->mask = p->mask;
+   safestrcpy(np->path, p->path, sizeof(np->path));
+   ```
+   `sandbox.c` 的流程是先 `fork()`，在子进程中调用 `interpose(mask, path)`，随后调用 `exec()` 加载目标命令。由于 `exec()` 替换用户内存时**不会清空** `struct proc` 中的 `mask` 和 `path`，限制会在目标程序中持续生效。
+
+2. **写入策略与统一拦截（`kernel/sysproc.c`、`kernel/syscall.c`）**：
+   ```c
+   // kernel/sysproc.c
+   uint64 sys_interpose(void) {
+     int value;
+     argint(0, &value);
+     struct proc *p = myproc();
+     p->mask = value;
+     if (argstr(1, p->path, sizeof(p->path)) < 0)
+       return -1;
+     return 0;
+   }
+
+   // kernel/syscall.c -> syscall() 查表调用前增加检查
+   if (num > 0 && num < NELEM(syscalls) && syscalls[num]) {
+     if ((p->mask & (1U << num)) != 0) {
+       if (argstr(0, path, sizeof(path)) < 0 ||
+           strncmp(p->path, path, MAXPATH) != 0) {
+         p->trapframe->a0 = -1;
+         return;
+       }
+     }
+     p->trapframe->a0 = syscalls[num]();
+   }
+   ```
+
+#### 3.3 自定义时间片控制（`set_yield`）
+
+原版 xv6 在 `usertrap()` 收到时钟中断（`which_dev == 2`）时会直接调用 `yield()`，即每个进程的时间片固定为 1 个 tick。通过新增系统调用 `int set_yield(int n)`，允许进程自行设定时间片长度（`n == 0` 保持默认每 1 tick 让出，`n > 0` 表示累计满 `n` 个 tick 再让出）。
+
+<SetYieldFlowDiagram />
+
+1. **在 `struct proc` 新增字段并在 `allocproc()` 清零**：
+   ```c
+   int yield_ticks; // 自定义时间片长度（0 表示默认 1 tick）
+   int tick_count;  // 当前时间片已累计运行的 tick 数
+   ```
+
+2. **实现 `sys_set_yield()` 与 `usertrap()` 时钟中断改造**：
+   ```c
+   // kernel/sysproc.c
+   uint64 sys_set_yield(void) {
+     int n;
+     argint(0, &n);
+     if (n < 0)
+       return -1;
+     struct proc *p = myproc();
+     acquire(&p->lock);
+     p->yield_ticks = n;
+     p->tick_count = 0;
+     release(&p->lock);
+     return 0;
+   }
+
+   // kernel/trap.c -> usertrap() 中 which_dev == 2 分支
+   if (which_dev == 2) {
+     int should_yield = 1;
+     acquire(&p->lock);
+     if (p->yield_ticks > 0) {
+       p->tick_count++;
+       should_yield = (p->tick_count >= p->yield_ticks);
+       if (should_yield)
+         p->tick_count = 0;
+     }
+     release(&p->lock);
+
+     // 必须先释放 p->lock 再调用 yield()
+     if (should_yield)
+       yield();
+   }
+   ```
+
+- **锁的细节**：`yield()` 内部第一行会再次执行 `acquire(&p->lock)`。如果在持有 `p->lock` 时直接调用 `yield()`，会因自旋锁重入导致死锁，因此用局部变量 `should_yield` 中转，先放锁再切换。
+- **验证方式**：单核启动 `make qemu CPUS=1`（避免多核并行掩盖时间片轮转差异），对比运行 `setyield_test 1 1`（父子进程输出基本均匀交替）与 `setyield_test 1 5`（父进程每次连续推进多轮后才切给子进程）。
+
+#### 3.4 用户态定时回调（`sigalarm` & `sigreturn`）
+
+`sigalarm(interval, handler)` 进一步利用时钟中断改变用户态控制流：进程每运行 `interval` 个 tick，内核暂停当前主逻辑并跳转到用户注册的 `handler()`；`handler()` 结束时调用 `sigreturn()`，内核恢复原现场，主逻辑从被打断处继续执行。
+
+<SigalarmFlowDiagram />
+
+1. **扩展 `struct proc`（`allocproc()` 需将前四个字段清零）**：
+   ```c
+   int alarm_interval;            // 触发间隔（0 表示关闭）
+   int alarm_ticks;               // 距上次触发已累计的 tick 数
+   int alarm_active;              // 防重入标志：1 表示正在执行 handler
+   uint64 alarm_handler;          // 回调函数地址
+   struct trapframe alarm_saved;  // 触发瞬间保存的完整用户现场
+   ```
+
+2. **核心实现（`kernel/sysproc.c`、`kernel/trap.c`）**：
+   ```c
+   // kernel/sysproc.c
+   uint64 sys_sigalarm(void) {
+     struct proc *p = myproc();
+     argint(0, &p->alarm_interval);
+     argaddr(1, &p->alarm_handler);
+     p->alarm_ticks = 0;
+     return 0;
+   }
+
+   uint64 sys_sigreturn(void) {
+     struct proc *p = myproc();
+     if (p->alarm_active == 0)
+       return -1;
+     *p->trapframe = p->alarm_saved;
+     p->alarm_active = 0;
+     p->alarm_ticks = 0;
+     return p->trapframe->a0; // 不能 return 0，详见下方说明
+   }
+
+   // kernel/trap.c -> usertrap() 中 which_dev == 2 分支（与时间片逻辑独立）
+   if (p->alarm_interval > 0 && p->alarm_active == 0) {
+     p->alarm_ticks++;
+     if (p->alarm_ticks >= p->alarm_interval) {
+       p->alarm_saved = *p->trapframe;
+       p->alarm_active = 1;
+       p->alarm_ticks = 0;
+       p->trapframe->epc = p->alarm_handler;
+     }
+   }
+   ```
+
+需要留意三个关键细节：
+1. **完整备份 `struct trapframe`**：时钟中断可能发生在任意两条指令之间，回调函数会覆盖调用者保存寄存器，仅保存 `epc` 无法恢复主程序状态。
+2. **`alarm_active` 防重入**：避免 `handler()` 执行时间超过 `alarm_interval` 时再次触发回调，覆盖最初备份的 `alarm_saved`。
+3. **`sys_sigreturn()` 必须返回 `p->trapframe->a0`**：外层 `syscall()` 会执行 `p->trapframe->a0 = syscalls[num]()`。若直接返回 `0`，刚还原出来的原 `a0` 会被立即覆盖；返回 `p->trapframe->a0` 可保证原值不受破坏。
+
+---
+
+## 下篇：xv6 并发核心机制
+
+> 在上篇 `set_yield` 与时钟中断中，已经可以看到内核路径中频繁出现 `acquire`、`release`、`wakeup` 等同步操作。下篇进一步展开 xv6 内核中并发问题的根源、锁的底层实现、条件同步模式以及多核锁优化。
+
+### 4. xv6 的并发来源与基本概念
+
+xv6 用户态没有原生多线程，并发主要发生在**内核态**：
+
+- **多核并行**：多个 CPU 同时陷入内核，并发读写同一份内核数据结构（空闲页链表、进程表、块缓存等）。
+- **中断交错**：单核内核正在修改共享数据到一半时，硬件中断到来并切入中断处理程序。
+
+并发出问题的三个根源：**指令交错（竞态条件）**、**编译器/CPU 指令乱序**、**多核缓存可见性**。控制手段分为两类：
+
+- **互斥（Mutual Exclusion）**：同一时刻只允许一个执行流进入临界区，防止共享状态被破坏。
+- **同步（Synchronization）**：在互斥基础上约束执行流之间的先后协作次序（例如等待某条件成立）。
+
+---
+
+### 5. 锁的底层实现与 `sleep/wakeup`
+
+#### 5.1 自旋锁（Spinlock）
+
+普通的 `if (lk->locked == 0) lk->locked = 1;` 把「检查」和「上锁」拆成两步，多核下会同时进入临界区。xv6 的 `acquire()`（`kernel/spinlock.c`）靠硬件与内核的三重配合解决：
+
+```c
+void acquire(struct spinlock *lk) {
+  push_off(); // 1. 关当前 CPU 中断，防单核自死锁
+  if (holding(lk))
+    panic("acquire");
+
+  // 2. 硬件原子交换（RISC-V amoswap），将「读旧值 + 写 1」合为一步
+  while (__sync_lock_test_and_set(&lk->locked, 1) != 0)
+    ;
+
+  // 3. 内存屏障（RISC-V fence），禁止临界区读写越界重排
+  __sync_synchronize();
+
+  lk->cpu = mycpu();
+}
+```
+
+三个核心细节：
+1. **原子指令（`amoswap`）**：旧值为 `0` 表示抢锁成功并已原子置 `1`；旧值为 `1` 则原地自旋重试。
+2. **关中断（`push_off` / `pop_off`）**：
+   - **原因**：若进程在 CPU 0 持有自旋锁 L 时被中断打断，而中断处理程序也在 CPU 0 上请求 L，就会原地死锁。
+   - **顺序**：必须在 `holding(lk)` 和抢锁**之前**关中断——既防止拿锁后瞬间来中断，也防止读 `mycpu()` 期间被调度到别的 CPU。
+   - **嵌套计数**：多把锁嵌套持有时，用每核计数器 `noff` 记录深度，直到最外层解锁且原先中断开启时才真正开中断。
+   - **范围**：关中断只作用于当前 CPU，不能替代多核间的自旋锁。
+3. **内存屏障（`__sync_synchronize()`）**：加锁后、解锁前各插一道 `fence`，保证临界区内的内存读写既不会提前到加锁前，也不会延迟到解锁后。
+
+#### 5.2 睡眠锁（Sleeplock）与 `sleep/wakeup`
+
+自旋锁不适合耗时长的临界区（如磁盘 I/O）：忙等浪费 CPU，且持自旋锁期间**禁止让出 CPU**。睡眠锁在抢不到锁时让出 CPU 休眠，持锁期间保持开中断：
+
+```c
+void acquiresleep(struct sleeplock *lk) {
+  acquire(&lk->lk);        // 短命自旋锁，仅保护 locked/pid 的纳秒级读写
+  while (lk->locked) {     // 必须用 while：广播唤醒后可能被其他进程抢先占锁
+    sleep(lk, &lk->lk);    // 原子释放 lk->lk 并休眠；醒来后重新持有 lk->lk
+  }
+  lk->locked = 1;
+  lk->pid = myproc()->pid;
+  release(&lk->lk);        // 此后持睡眠锁期间中断保持开启
+}
+
+void releasesleep(struct sleeplock *lk) {
+  acquire(&lk->lk);
+  lk->locked = 0;
+  lk->pid = 0;
+  wakeup(lk);
+  release(&lk->lk);
+}
+```
+
+##### 为什么 `sleep(chan, lk)` 必须传入条件锁？（锁交接推导）
+
+这个接口是沿着四步试错逼出来的：
+1. **不加条件锁**：检查完 `lk->locked == 1` 后、进入 `sleep` 前，对面可能已完成 `lk->locked = 0` 和 `wakeup(lk)` → **丢失唤醒（Lost Wakeup）**。
+2. **持 `lk` 直接睡**：唤醒者拿不到 `lk` 进不来 → **死锁**，因此必须把 `lk` 传给 `sleep()` 在内部释放。
+3. **进 `sleep` 先放 `lk` 再设 `SLEEPING`**：放锁与改状态之间仍有无保护缝隙，丢失唤醒重现。因为 `wakeup` 改状态前必先拿 `p->lock`，所以 `sleep` **必须先拿 `p->lock`，再放 `lk`**，用两把锁短暂重叠封死缝隙。
+4. **设完 `SLEEPING` 就自己放 `p->lock`**：不行。若未切走就松锁，另一核可能立刻唤醒并运行该进程，导致双核踩同一张内核栈。必须带着 `p->lock` 调用 `sched()`，由 `scheduler()` 切回调度器栈后再代为释放。
+
+两侧的加锁时序对照如下：
+
+```c
+// ====== 睡眠侧（进程 B） ======           // ====== 唤醒侧（进程 A） ======
+acquire(&lk->lk);                          acquire(&lk->lk);
+while (lk->locked) {                       lk->locked = 0;
+  // sleep(lk, &lk->lk):                   // wakeup(lk):
+  acquire(&p->lock);   // 先抓 p->lock     acquire(&p->lock);
+  release(&lk->lk);    // 再放 lk          if (p->state == SLEEPING && p->chan == lk)
+  p->chan = lk;                              p->state = RUNNABLE;
+  p->state = SLEEPING;                     release(&p->lock);
+  sched();             // 调度器释放 p->lock release(&lk->lk);
+}
+```
+
+无论 A 何时到来，只有两种结果：A 先抢到 `lk`（B 复查条件直接不睡），或 B 先抢到 `lk`（A 被 `lk` 或 `p->lock` 挡住，直到 B 稳稳切走后必被唤醒）。
+
+#### 5.3 多锁模式与防死锁
+
+`wakeup` 和 `sleep` 分别对应多锁编程的两种经典模式：
+
+- **嵌套多锁**（如 `wakeup`）：`lock(A) → lock(B) → 操作 → unlock(B) → unlock(A)`，用于同时占有多个资源。
+- **锁耦合 / 手递手加锁**（Hand-over-Hand，如 `sleep`）：`lock(A) → lock(B) → unlock(A) → 操作 B → unlock(B)`，用于跨保护域无缝交接。
+
+两种模式只要存在「持 A 申请 B」的瞬间，就必须遵守**全局统一锁序**（如 `sleep` 与 `wakeup` 都是先 `lk` 后 `p->lock`）以消除 AB-BA 死锁。另一种更彻底的防死锁策略见第 7 节：任意时刻最多持有一把锁。
+
+#### 5.4 自旋锁 vs 睡眠锁
+
+| 对比维度 | 自旋锁（Spinlock） | 睡眠锁（Sleeplock） |
+| :--- | :--- | :--- |
+| **等待方式** | 忙等（消耗 CPU） | 休眠让出 CPU |
+| **持锁期间中断** | 关闭当前 CPU 中断 | 保持开启 |
+| **持锁期间睡眠/让出 CPU** | 禁止 | 允许 |
+| **中断处理程序可用** | 可以 | 禁止 |
+| **嵌套关系** | 锁内禁止获取睡眠锁 | 锁内可以获取自旋锁 |
+| **适用场景** | 短小临界区（内存操作） | 长临界区（磁盘 I/O 等） |
+
+---
+
+### 6. 同步模式：Monitor 骨架与经典问题
+
+xv6 采用的是 **Monitor（管程）风格**：一把锁 + 显式共享状态变量 + `while` 条件等待。相比把状态藏在计数器里的信号量，逻辑显式且无放锁死锁坑。通用骨架如下：
+
+```c
+acquire(&lock);
+while (!条件成立) {       // 必须用 while
+  sleep(channel, &lock);
+}
+/* 修改显式共享状态 */
+wakeup(other_channel);    // 约定在持有条件锁时调用
+release(&lock);
+```
+
+#### 6.1 生产者-消费者（有界缓冲区）
+
+以内核环形队列为例：共享状态为 `data[]`、`read_pos`、`write_pos`、`count`，不变量为 `0 <= count <= QUEUE_SIZE`。
+
+```c
+struct pc_queue {
+  int data[QUEUE_SIZE];
+  int read_pos, write_pos, count;
+  struct spinlock lock;
+  char not_empty_chan; // 仅取地址作为等待频道标识
+  char not_full_chan;
+};
+
+int qput(struct pc_queue *q, int num) {
+  acquire(&q->lock);
+  while (q->count == QUEUE_SIZE) {
+    if (killed(myproc())) {
+      release(&q->lock);
+      return -1;
+    }
+    sleep(&q->not_full_chan, &q->lock);
+  }
+  q->data[q->write_pos] = num;
+  q->write_pos = (q->write_pos + 1) % QUEUE_SIZE;
+  q->count++;
+  wakeup(&q->not_empty_chan);
+  release(&q->lock);
+  return 0;
+}
+
+int qget(struct pc_queue *q, uint64 user_addr) {
+  struct proc *p = myproc();
+  acquire(&q->lock);
+  while (q->count == 0) {
+    if (killed(p)) {
+      release(&q->lock);
+      return -1;
+    }
+    sleep(&q->not_empty_chan, &q->lock);
+  }
+  int val = q->data[q->read_pos];
+  // 若用户地址非法，不移动读指针以保留数据
+  if (copyout(p->pagetable, user_addr, (char *)&val, sizeof(val)) < 0) {
+    release(&q->lock);
+    return -1;
+  }
+  q->read_pos = (q->read_pos + 1) % QUEUE_SIZE;
+  q->count--;
+  wakeup(&q->not_full_chan);
+  release(&q->lock);
+  return 0;
+}
+```
+
+两点工程注意：
+- `wakeup()` 放在 `release()` 之前，确保状态修改与唤醒作为一个受保护的整体对 `sleep()` 侧可见。
+- 上述代码在自旋锁内调用 `copyout()` 仅在**原生 xv6** 中安全（其 `copyout` 纯软件查页表、不会缺页睡眠）；在支持懒分配或换页的现代内核（如 Linux）中，**严禁在持有自旋锁时拷贝用户态内存**。
+
+#### 6.2 读者-写者（读写锁演进）
+
+规则：读-读共享，读-写互斥，写-写互斥。下面的读写锁本身是高层睡眠锁，`guard` 仅保护状态变量的纳秒级修改。
+
+##### 版本一：读者优先（Lightswitch）
+
+核心不变量：`!(writer && readers > 0)`。只要无写者，读者直接进；最后一个离开的读者唤醒写者。
+
+```c
+struct rwlock {
+  struct spinlock guard;
+  int readers;
+  int writer;
+  char readers_chan, writers_chan;
+};
+
+void rw_read_acquire(struct rwlock *rw) {
+  acquire(&rw->guard);
+  while (rw->writer)
+    sleep(&rw->readers_chan, &rw->guard);
+  rw->readers++;
+  release(&rw->guard);
+}
+
+void rw_read_release(struct rwlock *rw) {
+  acquire(&rw->guard);
+  if (--rw->readers == 0)
+    wakeup(&rw->writers_chan);
+  release(&rw->guard);
+}
+
+void rw_write_acquire(struct rwlock *rw) {
+  acquire(&rw->guard);
+  while (rw->writer || rw->readers > 0)
+    sleep(&rw->writers_chan, &rw->guard);
+  rw->writer = 1;
+  release(&rw->guard);
+}
+
+void rw_write_release(struct rwlock *rw) {
+  acquire(&rw->guard);
+  rw->writer = 0;
+  wakeup(&rw->readers_chan);
+  wakeup(&rw->writers_chan);
+  release(&rw->guard);
+}
+```
+
+- **核心认知**：锁保护的不是单个变量 `readers++`，而是**跨变量不变量**（查 `writer == 0` 到 `readers++` 之间绝无写者闯入）。
+- **缺陷**：满足**安全性（Safety）**，但破坏**活性/公平性（Liveness）**——只要新读者持续涌入，`readers` 永远降不到 `0`，导致**写者饥饿**。
+
+##### 版本二：写者优先
+
+在版本一上加一个字段 `waiting_writers`：
+- 写者进入 `rw_write_acquire` 时先 `waiting_writers++`，拿到写锁前 `waiting_writers--`；
+- 读者等待条件改为 `while (rw->writer || rw->waiting_writers > 0)`，有写者排队时拦住新读者；
+- `rw_write_release` 时若有 `waiting_writers > 0` 优先 `wakeup(&writers_chan)`，否则才唤醒读者。
+
+**权衡**：消除了写者饥饿，但写者源源不断时会反过来导致**读者饥饿**。
+
+##### 版本三：公平方案（入口闸门 / Turnstile）
+
+根源在于「入口排队」与「房间占用」耦合在一起。破局方法：在版本一外层加一把**睡眠锁 `struct sleeplock gate`** 作为入口闸门，仅增 4 行代码：
+
+```c
+// 读者进入前先穿过闸门，立刻松手（无写者时不阻塞后续读者）：
+acquiresleep(&rw->gate);
+releasesleep(&rw->gate);
+/* 其余同版本一 rw_read_acquire */
+
+// 写者占住闸门不松手，截断新读者，等老读者全部走光；写完再松开：
+acquiresleep(&rw->gate);
+/* 其余同版本一 rw_write_acquire */
+// ... 写临界区 ...
+/* 其余同版本一 rw_write_release */
+releasesleep(&rw->gate);
+```
+
+关键点：
+1. **为何不死锁**：写者持 `gate` 等老读者离开，而老读者调用 `rw_read_release()` 时不碰 `gate`，无循环等待。
+2. **为何 `gate` 必须是睡眠锁**：写者持 `gate` 期间还要拿 `guard` 并 `sleep()` 等待老读者离开，自旋锁不允许持锁睡眠。
+3. **为何更公平**：写者释放 `gate` 时，后续读者和写者在同一道门前竞争（若底层睡眠锁使用 FIFO 等待队列，即可实现严格零饥饿）。
+
+---
+
+### 7. 多核锁优化：xv6 `kalloc` 拆锁实战
+
+原版 xv6 的 `kernel/kalloc.c` 用一把全局自旋锁 `kmem.lock` 保护所有空闲物理页链表，多核并发分配/释放内存时锁竞争严重。
+
+**优化方案（减小锁粒度）**：按 CPU 拆分为 `kmem[NCPU]`，本核优先操作自己的链表；本核空闲页耗尽时，遍历其他 CPU 的链表「窃取（Work Stealing）」一页（启动时所有空闲页也在启动核链表里，靠窃取自然分摊到各核）。
+
+```c
+struct {
+  struct spinlock lock;
+  struct run *freelist;
+} kmem[NCPU];
+
+void kfree(void *pa) {
+  /* 省略页对齐/边界检查与 memset */
+  struct run *r = (struct run *)pa;
+
+  push_off();
+  int id = cpuid();
+  acquire(&kmem[id].lock);
+  r->next = kmem[id].freelist;
+  kmem[id].freelist = r;
+  release(&kmem[id].lock);
+  pop_off();
+}
+
+void *kalloc(void) {
+  struct run *r;
+
+  push_off();
+  int id = cpuid();
+
+  // 1. 优先从本核链表分配
+  acquire(&kmem[id].lock);
+  r = kmem[id].freelist;
+  if (r)
+    kmem[id].freelist = r->next;
+  release(&kmem[id].lock); // 必须先释放本核锁！
+
+  // 2. 本核为空，向其他核窃取一页
+  if (!r) {
+    for (int i = 0; i < NCPU; i++) {
+      if (i == id)
+        continue;
+      acquire(&kmem[i].lock);
+      r = kmem[i].freelist;
+      if (r) {
+        kmem[i].freelist = r->next;
+        release(&kmem[i].lock);
+        break;
+      }
+      release(&kmem[i].lock);
+    }
+  }
+  pop_off();
+
+  return (void *)r;
+}
+```
+
+三个核心并发细节：
+1. **`cpuid()` 前必须 `push_off()`**：RISC-V 的 `cpuid()` 读取 `tp` 寄存器，若不关中断，读完 `id` 后可能被调度迁移到另一核。
+2. **窃取不会双重分配**：每条链表都由其专属 `kmem[i].lock` 保护，无论是本核使用还是他核窃取，都必须先拿到该锁。
+3. **为何必须先 `release(&kmem[id].lock)` 再窃取**：若 CPU 0 持 `kmem[0].lock` 抢 `kmem[1].lock`，同时 CPU 1 持 `kmem[1].lock` 抢 `kmem[0].lock`，就会触发 AB-BA 死锁。因为窃取不需要同时持有两把锁，先放再拿可保证**任意时刻最多持有一把链表锁**，从根源消除死锁。
+
+---
+
+### 8. 全景速查
+
+| 层次 | 核心机制 | 解决的问题 |
+| :--- | :--- | :--- |
+| **特权边界层** | `stvec`、`TRAMPOLINE`、`TRAPFRAME`、`uservec`/`userret` | 用户态与内核态隔离、切换页表时指令流连续、寄存器与参数中转 |
+| **Trap 与系统调用层** | `usertrap()` 分流、`syscall()`、`interpose`、`set_yield`、`sigalarm` | 系统调用分发与拦截、中断驱动抢占调度、用户态定时回调 |
+| **硬件同步层** | `amoswap`、`fence`、开关中断 | 指令交错、乱序重排、单核中断死锁 |
+| **内核原语层** | `spinlock`、`sleeplock`、`sleep/wakeup` 锁交接 | 短/长临界区互斥、消灭丢失唤醒 |
+| **同步模式层** | Monitor 骨架、生产者-消费者、读写锁（Lightswitch / 写者优先 / Turnstile） | 守住跨变量不变量、兼顾吞吐与防饥饿 |
+| **工程优化层** | Per-CPU 分片 + Work Stealing + 单锁防死锁 | 降低锁粒度，消除多核锁竞争 |

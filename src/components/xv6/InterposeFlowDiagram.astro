@@ -1,0 +1,245 @@
+---
+import './xv6-diagrams.css';
+---
+
+<div class="xv6-widget not-prose" data-xv6-interpose>
+  <div class="xv6-bar">
+    <div class="xv6-btn-group">
+      <button type="button" data-step="0" class="xv6-btn is-active">完整总览</button>
+      <button type="button" data-step="1" class="xv6-btn">① fork 继承</button>
+      <button type="button" data-step="2" class="xv6-btn">② interpose 设策略</button>
+      <button type="button" data-step="3" class="xv6-btn">③ exec 保留策略</button>
+      <button type="button" data-step="4" class="xv6-btn">④ syscall 放行/拦截</button>
+    </div>
+    <div class="xv6-btn-group">
+      <button type="button" data-nav="prev" class="xv6-btn">上一步</button>
+      <button type="button" data-nav="next" class="xv6-btn">下一步</button>
+    </div>
+  </div>
+
+  <div class="xv6-svg-wrap">
+    <svg viewBox="0 0 780 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="interpose 与 sandbox 系统调用拦截流程图">
+      <defs>
+        <marker id="ip-arrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-primary)" />
+        </marker>
+        <marker id="ip-arrW" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-warning)" />
+        </marker>
+        <marker id="ip-arrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-success)" />
+        </marker>
+      </defs>
+
+      <rect x="4" y="4" width="772" height="122" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.2" />
+      <text x="16" y="22" font-size="12" font-weight="600" fill="var(--xv6-fg)">用户态 (User Mode)</text>
+
+      <line x1="12" y1="142" x2="768" y2="142" stroke="var(--xv6-border)" stroke-width="1.2" stroke-dasharray="5 4" />
+      <rect x="275" y="132" width="230" height="20" rx="4" fill="var(--xv6-bg)" />
+      <text x="390" y="146" text-anchor="middle" font-size="11" fill="var(--xv6-muted)">用户态 / 内核态边界 (ecall / sret)</text>
+
+      <rect x="4" y="158" width="772" height="140" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.2" />
+      <text x="16" y="176" font-size="12" font-weight="600" fill="var(--xv6-fg)">内核态 (Kernel Mode)</text>
+
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+        <g data-node="u1">
+          <rect x="14" y="34" width="144" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <text x="23" y="53" font-size="11" font-weight="700" fill="var(--xv6-primary)">① sandbox 启动</text>
+          <text x="23" y="72" font-size="11" fill="var(--xv6-fg)">pid = fork()</text>
+          <text x="23" y="92" font-size="11" fill="var(--xv6-muted)">父 wait(0), 子进沙箱</text>
+        </g>
+
+        <g data-node="u2">
+          <rect x="180" y="34" width="174" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.5" />
+          <text x="189" y="53" font-size="11" font-weight="700" fill="var(--xv6-warning)">② 子进程设置限制</text>
+          <text x="189" y="72" font-size="11" fill="var(--xv6-fg)">interpose(32768,"README")</text>
+          <text x="189" y="92" font-size="11" fill="var(--xv6-muted)">32768 = 1 &lt;&lt; SYS_open</text>
+        </g>
+
+        <g data-node="u3">
+          <rect x="376" y="34" width="166" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <text x="385" y="53" font-size="11" font-weight="700" fill="var(--xv6-primary)">③ 子进程换壳运行</text>
+          <text x="385" y="72" font-size="11" fill="var(--xv6-fg)">exec("cat", argv)</text>
+          <text x="385" y="92" font-size="11" fill="var(--xv6-muted)">加载目标程序 cat 代码</text>
+        </g>
+
+        <g data-node="u4">
+          <rect x="564" y="34" width="202" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-success)" stroke-width="1.5" />
+          <text x="573" y="53" font-size="11" font-weight="700" fill="var(--xv6-success)">④ cat 发起 open() 调用</text>
+          <text x="573" y="72" font-size="11" fill="var(--xv6-success)">open("README") → 返回 fd</text>
+          <text x="573" y="92" font-size="11" fill="var(--xv6-error)">open("secret") → 返回 -1</text>
+        </g>
+      </g>
+
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+        <g data-node="k1">
+          <rect x="14" y="188" width="154" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <text x="23" y="206" font-size="11" font-weight="700" fill="var(--xv6-primary)">kfork() 策略继承</text>
+          <text x="23" y="225" font-size="11" fill="var(--xv6-fg)">allocproc: mask=0</text>
+          <text x="23" y="243" font-size="11" fill="var(--xv6-fg)">np-&gt;mask = p-&gt;mask</text>
+          <text x="23" y="261" font-size="11" fill="var(--xv6-fg)">copy p-&gt;path</text>
+          <text x="23" y="277" font-size="11" fill="var(--xv6-muted)">防止子进程 fork 逃逸</text>
+        </g>
+
+        <g data-node="k2">
+          <rect x="182" y="188" width="174" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.5" />
+          <text x="191" y="206" font-size="11" font-weight="700" fill="var(--xv6-warning)">sys_interpose()</text>
+          <text x="191" y="225" font-size="11" fill="var(--xv6-fg)">argint(0, &amp;p-&gt;mask)</text>
+          <text x="191" y="243" font-size="11" fill="var(--xv6-fg)">argstr(1, p-&gt;path)</text>
+          <text x="191" y="261" font-size="11" fill="var(--xv6-fg)">写入 struct proc</text>
+          <text x="191" y="277" font-size="11" fill="var(--xv6-muted)">return 0 → sret 返回</text>
+        </g>
+
+        <g data-node="k3">
+          <rect x="370" y="188" width="154" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <text x="379" y="206" font-size="11" font-weight="700" fill="var(--xv6-primary)">kexec() 替换映像</text>
+          <text x="379" y="225" font-size="11" fill="var(--xv6-fg)">更换用户页表与代码</text>
+          <text x="379" y="243" font-size="11" font-weight="600" fill="var(--xv6-primary)">不清空 mask / path</text>
+          <text x="379" y="261" font-size="11" fill="var(--xv6-fg)">同一 struct proc</text>
+          <text x="379" y="277" font-size="11" fill="var(--xv6-muted)">策略跨 exec 持续生效</text>
+        </g>
+
+        <g data-node="k4">
+          <rect x="538" y="188" width="228" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-success)" stroke-width="1.5" />
+          <text x="547" y="206" font-size="11" font-weight="700" fill="var(--xv6-success)">syscall() 统一拦截点</text>
+          <text x="547" y="225" font-size="11" fill="var(--xv6-fg)">命中 p-&gt;mask &amp; (1U&lt;&lt;num):</text>
+          <text x="547" y="243" font-size="11" fill="var(--xv6-fg)">比对 argstr(0) == p-&gt;path</text>
+          <text x="547" y="261" font-size="11" fill="var(--xv6-success)">匹配 → 调用 sys_open() 放行</text>
+          <text x="547" y="277" font-size="11" fill="var(--xv6-error)">不匹配 → trapframe-&gt;a0 = -1</text>
+        </g>
+      </g>
+
+      <path data-arrow="1a" d="M 68 110 L 68 186" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#ip-arrP)" />
+      <path data-arrow="1b" d="M 134 188 C 134 148, 214 148, 214 112" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#ip-arrP)" />
+      <path data-arrow="2a" d="M 268 110 L 268 186" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#ip-arrW)" />
+      <path data-arrow="2b" d="M 326 188 C 326 148, 408 148, 408 112" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#ip-arrW)" />
+      <path data-arrow="3a" d="M 456 110 L 456 186" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#ip-arrP)" />
+      <path data-arrow="3b" d="M 498 188 C 498 148, 594 148, 594 112" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#ip-arrP)" />
+      <path data-arrow="4a" d="M 636 110 L 636 186" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#ip-arrW)" />
+      <path data-arrow="4b" d="M 702 188 L 702 112" fill="none" stroke="var(--xv6-success)" stroke-width="2" marker-end="url(#ip-arrS)" />
+    </svg>
+  </div>
+
+  <div class="xv6-footer">
+    <div class="xv6-stats">
+      <span><span class="xv6-stats-label">当前进程:</span> <strong data-st="proc"></strong></span>
+      <span><span class="xv6-stats-label">p-&gt;mask:</span> <strong data-st="mask"></strong></span>
+      <span><span class="xv6-stats-label">p-&gt;path:</span> <strong data-st="path"></strong></span>
+      <span><span class="xv6-stats-label">syscall() 动作:</span> <strong data-st="action"></strong></span>
+    </div>
+    <div class="xv6-desc" data-st="desc"></div>
+  </div>
+</div>
+
+<script>
+  interface InterposeStep {
+    nodes: string[];
+    arrows: string[];
+    proc: string;
+    mask: string;
+    path: string;
+    action: string;
+    desc: string;
+  }
+
+  const INTERPOSE_STEPS: Record<number, InterposeStep> = {
+    0: {
+      nodes: ['u1', 'u2', 'u3', 'u4', 'k1', 'k2', 'k3', 'k4'],
+      arrows: ['1a', '1b', '2a', '2b', '3a', '3b', '4a', '4b'],
+      proc: 'sandbox → 子进程 → cat',
+      mask: '0 → (1 << SYS_open)',
+      path: '"" → "README"',
+      action: '查表前先校验白名单路径',
+      desc: '完整流程总览：sandbox 通过 fork 创建子进程，子进程调用 interpose 写入策略后再 exec 替换为目标程序；策略在 struct proc 中跨 exec 保留、跨 fork 继承，最终由 syscall() 统一拦截校验。',
+    },
+    1: {
+      nodes: ['u1', 'k1', 'u2'],
+      arrows: ['1a', '1b'],
+      proc: 'sandbox 父 → 子进程',
+      mask: '0 (若父有策略则继承)',
+      path: '"" (同上)',
+      action: 'kfork() 复制 mask 与 path',
+      desc: '① 创建子进程：sandbox 先 fork() 隔离出子进程（父进程本身不受限制，仅 wait 等待）；kfork() 必须复制 mask 和 path，确保后续沙箱内程序即使再 fork 孙进程也无法逃逸。',
+    },
+    2: {
+      nodes: ['u2', 'k2', 'u3'],
+      arrows: ['2a', '2b'],
+      proc: 'sandbox 子进程',
+      mask: '32768 (1 << 15)',
+      path: '"README"',
+      action: 'sys_interpose() 写入 struct proc',
+      desc: '② 写入拦截策略：子进程调用 interpose(32768, "README")，内核用 argint 和 argstr 读取参数，将掩码与白名单路径保存在当前进程的 struct proc 中。',
+    },
+    3: {
+      nodes: ['u3', 'k3', 'u4'],
+      arrows: ['3a', '3b'],
+      proc: '子进程换壳为 cat',
+      mask: '32768 (保持不变)',
+      path: '"README" (保持不变)',
+      action: 'kexec() 仅替换用户映像',
+      desc: '③ 跨 exec 保留：子进程调用 exec("cat", ...) 加载目标程序。kexec() 只替换用户页表与指令代码，不清空 struct proc 中的 mask 与 path，因此限制自然延续到 cat。',
+    },
+    4: {
+      nodes: ['u4', 'k4'],
+      arrows: ['4a', '4b'],
+      proc: '受限的 cat 进程',
+      mask: '32768 (命中 SYS_open)',
+      path: '"README"',
+      action: 'README 放行 / secret 返回 -1',
+      desc: '④ 统一入口拦截：cat 每次调用 open() 都会进入 syscall()。检测到 (p->mask & (1U << num)) != 0 后，用 argstr(0) 取出路径比对：等于 README 则正常调用 sys_open()，否则直接置 trapframe->a0 = -1 返回。',
+    },
+  };
+
+  function initInterposeDiagrams() {
+    document.querySelectorAll<HTMLElement>('[data-xv6-interpose]').forEach((root) => {
+      if (root.dataset.initialized === '1') return;
+      root.dataset.initialized = '1';
+
+      const stepBtns = root.querySelectorAll<HTMLButtonElement>('[data-step]');
+      const nodes = root.querySelectorAll<SVGElement>('[data-node]');
+      const arrows = root.querySelectorAll<SVGElement>('[data-arrow]');
+      let cur = 0;
+
+      function render() {
+        const d = INTERPOSE_STEPS[cur];
+        stepBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.step) === cur));
+        nodes.forEach((el) => el.setAttribute('opacity', d.nodes.includes(el.dataset.node || '') ? '1' : '0.24'));
+        arrows.forEach((el) => {
+          const on = d.arrows.includes(el.dataset.arrow || '');
+          el.setAttribute('opacity', on ? '1' : '0.18');
+          el.classList.toggle('xv6-flow-active', on && cur !== 0);
+        });
+
+        const setText = (key: string, val: string) => {
+          const el = root.querySelector<HTMLElement>(`[data-st="${key}"]`);
+          if (el) el.textContent = val;
+        };
+        setText('proc', d.proc);
+        setText('mask', d.mask);
+        setText('path', d.path);
+        setText('action', d.action);
+        setText('desc', d.desc);
+      }
+
+      stepBtns.forEach((b) =>
+        b.addEventListener('click', () => {
+          cur = Number(b.dataset.step || '0');
+          render();
+        })
+      );
+      root.querySelector<HTMLButtonElement>('[data-nav="prev"]')?.addEventListener('click', () => {
+        cur = cur === 0 ? 4 : cur - 1;
+        render();
+      });
+      root.querySelector<HTMLButtonElement>('[data-nav="next"]')?.addEventListener('click', () => {
+        cur = (cur + 1) % 5;
+        render();
+      });
+
+      render();
+    });
+  }
+
+  initInterposeDiagrams();
+  document.addEventListener('astro:page-load', initInterposeDiagrams);
+</script>
