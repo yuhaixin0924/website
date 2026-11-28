@@ -65,7 +65,10 @@
   background: var(--xv6-card);
   color: var(--xv6-fg);
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
 .xv6-btn:hover {

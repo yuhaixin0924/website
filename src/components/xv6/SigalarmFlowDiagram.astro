@@ -19,53 +19,109 @@ import './xv6-diagrams.css';
   </div>
 
   <div class="xv6-svg-wrap">
-    <svg viewBox="0 0 780 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="sigalarm 与 sigreturn 用户态定时回调流程图">
+    <svg
+      viewBox="0 0 780 302"
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="sigalarm 与 sigreturn 用户态定时回调流程图"
+    >
       <defs>
         <marker id="sa-arrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-primary)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-primary)"></path>
         </marker>
         <marker id="sa-arrW" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-warning)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-warning)"></path>
         </marker>
         <marker id="sa-arrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-success)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-success)"></path>
         </marker>
       </defs>
 
-      <rect x="4" y="4" width="772" height="122" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.2" />
+      <rect
+        x="4"
+        y="4"
+        width="772"
+        height="122"
+        rx="8"
+        fill="var(--xv6-card)"
+        stroke="var(--xv6-card-border)"
+        stroke-width="1.2"></rect>
       <text x="16" y="22" font-size="12" font-weight="600" fill="var(--xv6-fg)">用户态 (User Mode)</text>
 
-      <line x1="12" y1="142" x2="768" y2="142" stroke="var(--xv6-border)" stroke-width="1.2" stroke-dasharray="5 4" />
-      <rect x="275" y="132" width="230" height="20" rx="4" fill="var(--xv6-bg)" />
-      <text x="390" y="146" text-anchor="middle" font-size="11" fill="var(--xv6-muted)">用户态 / 内核态边界 (ecall / 时钟中断 / sret)</text>
+      <line x1="12" y1="142" x2="768" y2="142" stroke="var(--xv6-border)" stroke-width="1.2" stroke-dasharray="5 4"
+      ></line>
+      <rect x="275" y="132" width="230" height="20" rx="4" fill="var(--xv6-bg)"></rect>
+      <text x="390" y="146" text-anchor="middle" font-size="11" fill="var(--xv6-muted)"
+        >用户态 / 内核态边界 (ecall / 时钟中断 / sret)</text
+      >
 
-      <rect x="4" y="158" width="772" height="140" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.2" />
+      <rect
+        x="4"
+        y="158"
+        width="772"
+        height="140"
+        rx="8"
+        fill="var(--xv6-card)"
+        stroke="var(--xv6-card-border)"
+        stroke-width="1.2"></rect>
       <text x="16" y="176" font-size="12" font-weight="600" fill="var(--xv6-fg)">内核态 (Kernel Mode)</text>
 
       <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
         <g data-node="u1">
-          <rect x="16" y="34" width="144" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <rect
+            x="16"
+            y="34"
+            width="144"
+            height="76"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-primary)"
+            stroke-width="1.5"></rect>
           <text x="26" y="53" font-size="11" font-weight="700" fill="var(--xv6-primary)">① main() 注册回调</text>
           <text x="26" y="72" font-size="11" fill="var(--xv6-fg)">sigalarm(2, periodic)</text>
           <text x="26" y="92" font-size="11" fill="var(--xv6-muted)">发起 ecall 进入内核</text>
         </g>
 
         <g data-node="u2">
-          <rect x="190" y="34" width="150" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.5" />
+          <rect
+            x="190"
+            y="34"
+            width="150"
+            height="76"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-warning)"
+            stroke-width="1.5"></rect>
           <text x="200" y="53" font-size="11" font-weight="700" fill="var(--xv6-warning)">② 主程序正常运行</text>
           <text x="200" y="72" font-size="11" fill="var(--xv6-fg)">PC = 0x1234, a0 = 42</text>
           <text x="200" y="92" font-size="11" fill="var(--xv6-muted)">第 2 个时钟滴答打断</text>
         </g>
 
         <g data-node="u3">
-          <rect x="376" y="34" width="174" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <rect
+            x="376"
+            y="34"
+            width="174"
+            height="76"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-primary)"
+            stroke-width="1.5"></rect>
           <text x="386" y="53" font-size="11" font-weight="700" fill="var(--xv6-primary)">③ 执行回调 periodic()</text>
           <text x="386" y="72" font-size="11" fill="var(--xv6-fg)">可能改写 t0~t6 / a0~a7</text>
           <text x="386" y="92" font-size="11" fill="var(--xv6-muted)">末尾调用 sigreturn()</text>
         </g>
 
         <g data-node="u4">
-          <rect x="584" y="34" width="180" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-success)" stroke-width="1.5" />
+          <rect
+            x="584"
+            y="34"
+            width="180"
+            height="76"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-success)"
+            stroke-width="1.5"></rect>
           <text x="594" y="53" font-size="11" font-weight="700" fill="var(--xv6-success)">⑤ 主程序无感续跑</text>
           <text x="594" y="72" font-size="11" fill="var(--xv6-fg)">精准回到 PC = 0x1234</text>
           <text x="594" y="92" font-size="11" fill="var(--xv6-muted)">a0 = 42 等 31 寄存器归位</text>
@@ -74,7 +130,15 @@ import './xv6-diagrams.css';
 
       <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
         <g data-node="k1">
-          <rect x="16" y="188" width="166" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <rect
+            x="16"
+            y="188"
+            width="166"
+            height="96"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-primary)"
+            stroke-width="1.5"></rect>
           <text x="26" y="206" font-size="11" font-weight="700" fill="var(--xv6-primary)">syscall → sys_sigalarm</text>
           <text x="26" y="225" font-size="11" fill="var(--xv6-fg)">alarm_interval = 2</text>
           <text x="26" y="243" font-size="11" fill="var(--xv6-fg)">alarm_handler = periodic</text>
@@ -83,30 +147,90 @@ import './xv6-diagrams.css';
         </g>
 
         <g data-node="k2">
-          <rect x="210" y="188" width="244" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.5" />
-          <text x="220" y="206" font-size="11" font-weight="700" fill="var(--xv6-warning)">usertrap() [which_dev == 2]</text>
+          <rect
+            x="210"
+            y="188"
+            width="244"
+            height="96"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-warning)"
+            stroke-width="1.5"></rect>
+          <text x="220" y="206" font-size="11" font-weight="700" fill="var(--xv6-warning)"
+            >usertrap() [which_dev == 2]</text
+          >
           <text x="220" y="225" font-size="11" fill="var(--xv6-fg)">alarm_ticks++ == 2 &amp;&amp; !active:</text>
           <text x="220" y="243" font-size="11" fill="var(--xv6-fg)">1. alarm_saved = *trapframe</text>
           <text x="220" y="261" font-size="11" fill="var(--xv6-fg)">2. alarm_active = 1; ticks = 0</text>
-          <text x="220" y="277" font-size="11" font-weight="600" fill="var(--xv6-warning)">3. trapframe-&gt;epc = periodic</text>
+          <text x="220" y="277" font-size="11" font-weight="600" fill="var(--xv6-warning)"
+            >3. trapframe-&gt;epc = periodic</text
+          >
         </g>
 
         <g data-node="k3">
-          <rect x="484" y="188" width="280" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-success)" stroke-width="1.5" />
-          <text x="494" y="206" font-size="11" font-weight="700" fill="var(--xv6-success)">④ syscall → sys_sigreturn()</text>
+          <rect
+            x="484"
+            y="188"
+            width="280"
+            height="96"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-success)"
+            stroke-width="1.5"></rect>
+          <text x="494" y="206" font-size="11" font-weight="700" fill="var(--xv6-success)"
+            >④ syscall → sys_sigreturn()</text
+          >
           <text x="494" y="225" font-size="11" fill="var(--xv6-fg)">1. *trapframe = alarm_saved</text>
           <text x="494" y="243" font-size="11" fill="var(--xv6-fg)">2. alarm_active = 0; ticks = 0</text>
-          <text x="494" y="261" font-size="11" font-weight="600" fill="var(--xv6-success)">3. return trapframe-&gt;a0 (防 syscall 覆写)</text>
+          <text x="494" y="261" font-size="11" font-weight="600" fill="var(--xv6-success)"
+            >3. return trapframe-&gt;a0 (防 syscall 覆写)</text
+          >
           <text x="494" y="277" font-size="11" fill="var(--xv6-muted)">prepare_return → userret → sret</text>
         </g>
       </g>
 
-      <path data-arrow="1a" d="M 74 110 L 74 186" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#sa-arrP)" />
-      <path data-arrow="1b" d="M 140 188 C 140 148, 228 148, 228 112" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#sa-arrP)" />
-      <path data-arrow="2" d="M 278 110 L 278 186" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#sa-arrW)" />
-      <path data-arrow="3" d="M 380 188 C 380 148, 434 148, 434 112" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#sa-arrW)" />
-      <path data-arrow="4" d="M 516 110 C 516 148, 558 148, 558 186" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#sa-arrP)" />
-      <path data-arrow="5" d="M 674 188 L 674 112" fill="none" stroke="var(--xv6-success)" stroke-width="2" marker-end="url(#sa-arrS)" />
+      <path
+        data-arrow="1a"
+        d="M 74 110 L 74 186"
+        fill="none"
+        stroke="var(--xv6-primary)"
+        stroke-width="2"
+        marker-end="url(#sa-arrP)"></path>
+      <path
+        data-arrow="1b"
+        d="M 140 188 C 140 148, 228 148, 228 112"
+        fill="none"
+        stroke="var(--xv6-primary)"
+        stroke-width="2"
+        marker-end="url(#sa-arrP)"></path>
+      <path
+        data-arrow="2"
+        d="M 278 110 L 278 186"
+        fill="none"
+        stroke="var(--xv6-warning)"
+        stroke-width="2"
+        marker-end="url(#sa-arrW)"></path>
+      <path
+        data-arrow="3"
+        d="M 380 188 C 380 148, 434 148, 434 112"
+        fill="none"
+        stroke="var(--xv6-warning)"
+        stroke-width="2"
+        marker-end="url(#sa-arrW)"></path>
+      <path
+        data-arrow="4"
+        d="M 516 110 C 516 148, 558 148, 558 186"
+        fill="none"
+        stroke="var(--xv6-primary)"
+        stroke-width="2"
+        marker-end="url(#sa-arrP)"></path>
+      <path
+        data-arrow="5"
+        d="M 674 188 L 674 112"
+        fill="none"
+        stroke="var(--xv6-success)"
+        stroke-width="2"
+        marker-end="url(#sa-arrS)"></path>
     </svg>
   </div>
 

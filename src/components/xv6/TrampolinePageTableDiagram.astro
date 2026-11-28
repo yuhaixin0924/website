@@ -16,107 +16,276 @@ import './xv6-diagrams.css';
   </div>
 
   <div class="xv6-svg-wrap">
-    <svg viewBox="0 0 780 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="用户页表、内核页表与物理内存映射示意">
+    <svg
+      viewBox="0 0 780 318"
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="用户页表、内核页表与物理内存映射示意"
+    >
       <defs>
         <marker id="tp-arrWarn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-warning)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-warning)"></path>
         </marker>
         <marker id="tp-arrSucc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-success)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-success)"></path>
         </marker>
         <marker id="tp-arrMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-muted)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-muted)"></path>
         </marker>
         <marker id="tp-arrErr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-error)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-error)"></path>
         </marker>
       </defs>
 
       <g font-size="12" font-weight="600">
-        <rect data-col-user x="6" y="4" width="224" height="308" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.5" />
+        <rect
+          data-col-user
+          x="6"
+          y="4"
+          width="224"
+          height="308"
+          rx="8"
+          fill="var(--xv6-card)"
+          stroke="var(--xv6-card-border)"
+          stroke-width="1.5"></rect>
         <text x="118" y="24" text-anchor="middle" fill="var(--xv6-fg)">用户页表 (User Page Table)</text>
-        <text x="118" y="39" text-anchor="middle" font-size="11" font-weight="400" fill="var(--xv6-muted)">虚拟地址 VA → 页表项 PTE</text>
+        <text x="118" y="39" text-anchor="middle" font-size="11" font-weight="400" fill="var(--xv6-muted)"
+          >虚拟地址 VA → 页表项 PTE</text
+        >
 
-        <rect x="274" y="4" width="232" height="308" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.5" />
+        <rect
+          x="274"
+          y="4"
+          width="232"
+          height="308"
+          rx="8"
+          fill="var(--xv6-card)"
+          stroke="var(--xv6-card-border)"
+          stroke-width="1.5"></rect>
         <text x="390" y="24" text-anchor="middle" fill="var(--xv6-fg)">物理内存 (RAM 4KB 页框)</text>
-        <text x="390" y="39" text-anchor="middle" font-size="11" font-weight="400" fill="var(--xv6-muted)">真实存放指令与数据的内存页</text>
+        <text x="390" y="39" text-anchor="middle" font-size="11" font-weight="400" fill="var(--xv6-muted)"
+          >真实存放指令与数据的内存页</text
+        >
 
-        <rect data-col-kern x="550" y="4" width="224" height="308" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.5" />
+        <rect
+          data-col-kern
+          x="550"
+          y="4"
+          width="224"
+          height="308"
+          rx="8"
+          fill="var(--xv6-card)"
+          stroke="var(--xv6-card-border)"
+          stroke-width="1.5"></rect>
         <text x="662" y="24" text-anchor="middle" fill="var(--xv6-fg)">内核页表 (Kernel Page Table)</text>
-        <text x="662" y="39" text-anchor="middle" font-size="11" font-weight="400" fill="var(--xv6-muted)">虚拟地址 VA → 页表项 PTE</text>
+        <text x="662" y="39" text-anchor="middle" font-size="11" font-weight="400" fill="var(--xv6-muted)"
+          >虚拟地址 VA → 页表项 PTE</text
+        >
       </g>
 
       <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
-        <rect x="16" y="52" width="204" height="66" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.8" />
-        <text x="24" y="69" font-size="11" font-weight="700" fill="var(--xv6-warning)">VA: 0x3ffffff000 (TRAMPOLINE)</text>
+        <rect
+          x="16"
+          y="52"
+          width="204"
+          height="66"
+          rx="6"
+          fill="var(--xv6-bg)"
+          stroke="var(--xv6-warning)"
+          stroke-width="1.8"></rect>
+        <text x="24" y="69" font-size="11" font-weight="700" fill="var(--xv6-warning)"
+          >VA: 0x3ffffff000 (TRAMPOLINE)</text
+        >
         <text x="24" y="86" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x80005000</text>
         <text x="24" y="104" font-size="11" fill="var(--xv6-muted)">权限: [R] [X] 无 U 位 (仅 S 态可读)</text>
 
-        <rect x="16" y="132" width="204" height="62" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <rect
+          x="16"
+          y="132"
+          width="204"
+          height="62"
+          rx="6"
+          fill="var(--xv6-bg)"
+          stroke="var(--xv6-border)"
+          stroke-width="1.2"></rect>
         <text x="24" y="149" font-size="11" font-weight="600" fill="var(--xv6-fg)">VA: 0x3fffffe000 (TRAPFRAME)</text>
         <text x="24" y="166" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x87f12000</text>
         <text x="24" y="183" font-size="11" fill="var(--xv6-muted)">权限: [R] [W] 无 U 位 (仅 S 态可读写)</text>
 
-        <rect x="16" y="210" width="204" height="62" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <rect
+          x="16"
+          y="210"
+          width="204"
+          height="62"
+          rx="6"
+          fill="var(--xv6-bg)"
+          stroke="var(--xv6-border)"
+          stroke-width="1.2"></rect>
         <text x="24" y="227" font-size="11" font-weight="600" fill="var(--xv6-fg)">VA: 0x0000000000 (用户程序)</text>
         <text x="24" y="244" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x87f01000</text>
         <text x="24" y="261" font-size="11" fill="var(--xv6-muted)">权限: [R] [W] [X] [U] (用户可用)</text>
 
-        <text x="118" y="295" text-anchor="middle" font-size="11" fill="var(--xv6-muted)">※ 看不到内核代码段 (0x80001000)</text>
+        <text x="118" y="295" text-anchor="middle" font-size="11" fill="var(--xv6-muted)"
+          >※ 看不到内核代码段 (0x80001000)</text
+        >
       </g>
 
       <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
-        <rect x="284" y="50" width="212" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="2" />
-        <text x="292" y="66" font-size="11" font-weight="700" fill="var(--xv6-primary)">物理页 0x80005000 (trampoline.S)</text>
-        <rect data-instr="1" x="292" y="74" width="196" height="20" rx="3" fill="transparent" />
-        <text x="297" y="88" font-size="11" fill="var(--xv6-fg)">+0x90: csrw satp, t1  (切页表)</text>
-        <rect data-instr="2" x="292" y="96" width="196" height="20" rx="3" fill="transparent" />
-        <text x="297" y="110" font-size="11" fill="var(--xv6-fg)">+0x94: sfence.vma     (清 TLB)</text>
-        <rect data-instr="3" x="292" y="118" width="196" height="20" rx="3" fill="transparent" />
-        <text x="297" y="132" font-size="11" fill="var(--xv6-fg)">+0x98: jalr t0        (跳 usertrap)</text>
+        <rect
+          x="284"
+          y="50"
+          width="212"
+          height="96"
+          rx="6"
+          fill="var(--xv6-bg)"
+          stroke="var(--xv6-primary)"
+          stroke-width="2"></rect>
+        <text x="292" y="66" font-size="11" font-weight="700" fill="var(--xv6-primary)"
+          >物理页 0x80005000 (trampoline.S)</text
+        >
+        <rect data-instr="1" x="292" y="74" width="196" height="20" rx="3" fill="transparent"></rect>
+        <text x="297" y="88" font-size="11" fill="var(--xv6-fg)">+0x90: csrw satp, t1 (切页表)</text>
+        <rect data-instr="2" x="292" y="96" width="196" height="20" rx="3" fill="transparent"></rect>
+        <text x="297" y="110" font-size="11" fill="var(--xv6-fg)">+0x94: sfence.vma (清 TLB)</text>
+        <rect data-instr="3" x="292" y="118" width="196" height="20" rx="3" fill="transparent"></rect>
+        <text x="297" y="132" font-size="11" fill="var(--xv6-fg)">+0x98: jalr t0 (跳 usertrap)</text>
 
-        <rect x="284" y="156" width="212" height="44" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
-        <text x="292" y="173" font-size="11" font-weight="600" fill="var(--xv6-fg)">物理页 0x87f12000 (p-&gt;trapframe)</text>
+        <rect
+          x="284"
+          y="156"
+          width="212"
+          height="44"
+          rx="6"
+          fill="var(--xv6-bg)"
+          stroke="var(--xv6-border)"
+          stroke-width="1.2"></rect>
+        <text x="292" y="173" font-size="11" font-weight="600" fill="var(--xv6-fg)"
+          >物理页 0x87f12000 (p-&gt;trapframe)</text
+        >
         <text x="292" y="190" font-size="11" fill="var(--xv6-muted)">存用户 31 寄存器 + kernel_satp/sp</text>
 
-        <rect x="284" y="210" width="212" height="44" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <rect
+          x="284"
+          y="210"
+          width="212"
+          height="44"
+          rx="6"
+          fill="var(--xv6-bg)"
+          stroke="var(--xv6-border)"
+          stroke-width="1.2"></rect>
         <text x="292" y="227" font-size="11" font-weight="600" fill="var(--xv6-fg)">物理页 0x80001000 (内核代码)</text>
         <text x="292" y="244" font-size="11" fill="var(--xv6-muted)">usertrap() / syscall() / trap.c</text>
 
-        <rect x="284" y="262" width="212" height="40" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <rect
+          x="284"
+          y="262"
+          width="212"
+          height="40"
+          rx="6"
+          fill="var(--xv6-bg)"
+          stroke="var(--xv6-border)"
+          stroke-width="1.2"></rect>
         <text x="292" y="279" font-size="11" font-weight="600" fill="var(--xv6-fg)">物理页 0x87f01000 (用户代码)</text>
         <text x="292" y="294" font-size="11" fill="var(--xv6-muted)">main() / write() / ecall</text>
       </g>
 
       <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
-        <rect data-k-tramp-box x="560" y="52" width="204" height="66" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-success)" stroke-width="1.8" />
-        <text data-k-tramp-title x="568" y="69" font-size="11" font-weight="700" fill="var(--xv6-success)">VA: 0x3ffffff000 (TRAMPOLINE)</text>
+        <rect
+          data-k-tramp-box
+          x="560"
+          y="52"
+          width="204"
+          height="66"
+          rx="6"
+          fill="var(--xv6-bg)"
+          stroke="var(--xv6-success)"
+          stroke-width="1.8"></rect>
+        <text data-k-tramp-title x="568" y="69" font-size="11" font-weight="700" fill="var(--xv6-success)"
+          >VA: 0x3ffffff000 (TRAMPOLINE)</text
+        >
         <text data-k-tramp-pa x="568" y="86" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x80005000 (同一页)</text>
         <text data-k-tramp-perm x="568" y="104" font-size="11" fill="var(--xv6-muted)">权限: [R] [X] 无 U 位</text>
 
-        <rect x="560" y="132" width="204" height="62" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <rect
+          x="560"
+          y="132"
+          width="204"
+          height="62"
+          rx="6"
+          fill="var(--xv6-bg)"
+          stroke="var(--xv6-border)"
+          stroke-width="1.2"></rect>
         <text x="568" y="149" font-size="11" font-weight="600" fill="var(--xv6-fg)">VA: 0x87f12000 (直接映射)</text>
         <text x="568" y="166" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x87f12000</text>
         <text x="568" y="183" font-size="11" fill="var(--xv6-muted)">内核用 p-&gt;trapframe 直接访问</text>
 
-        <rect x="560" y="210" width="204" height="62" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-border)" stroke-width="1.2" />
+        <rect
+          x="560"
+          y="210"
+          width="204"
+          height="62"
+          rx="6"
+          fill="var(--xv6-bg)"
+          stroke="var(--xv6-border)"
+          stroke-width="1.2"></rect>
         <text x="568" y="227" font-size="11" font-weight="600" fill="var(--xv6-fg)">VA: 0x80001000 (内核代码)</text>
         <text x="568" y="244" font-size="11" fill="var(--xv6-fg)">PTE → PA: 0x80001000</text>
         <text x="568" y="261" font-size="11" fill="var(--xv6-muted)">权限: [R] [X] (usertrap 在此)</text>
 
-        <text x="662" y="295" text-anchor="middle" font-size="11" fill="var(--xv6-muted)">※ 没有 0x3fffffe000 的映射</text>
+        <text x="662" y="295" text-anchor="middle" font-size="11" fill="var(--xv6-muted)"
+          >※ 没有 0x3fffffe000 的映射</text
+        >
       </g>
 
-      <path data-arrow="u-tramp" d="M 220 84 C 248 84, 254 84, 282 84" fill="none" stroke="var(--xv6-warning)" stroke-width="2.5" marker-end="url(#tp-arrWarn)" />
-      <path data-arrow="u-tf" d="M 220 163 C 250 163, 254 176, 282 176" fill="none" stroke="var(--xv6-muted)" stroke-width="1.3" opacity="0.55" marker-end="url(#tp-arrMuted)" />
-      <path d="M 220 241 C 250 241, 254 282, 282 282" fill="none" stroke="var(--xv6-muted)" stroke-width="1.2" opacity="0.35" marker-end="url(#tp-arrMuted)" />
+      <path
+        data-arrow="u-tramp"
+        d="M 220 84 C 248 84, 254 84, 282 84"
+        fill="none"
+        stroke="var(--xv6-warning)"
+        stroke-width="2.5"
+        marker-end="url(#tp-arrWarn)"></path>
+      <path
+        data-arrow="u-tf"
+        d="M 220 163 C 250 163, 254 176, 282 176"
+        fill="none"
+        stroke="var(--xv6-muted)"
+        stroke-width="1.3"
+        opacity="0.55"
+        marker-end="url(#tp-arrMuted)"></path>
+      <path
+        d="M 220 241 C 250 241, 254 282, 282 282"
+        fill="none"
+        stroke="var(--xv6-muted)"
+        stroke-width="1.2"
+        opacity="0.35"
+        marker-end="url(#tp-arrMuted)"></path>
 
-      <path data-arrow="k-tramp" d="M 560 84 C 532 84, 526 106, 498 106" fill="none" stroke="var(--xv6-success)" stroke-width="2.5" marker-end="url(#tp-arrSucc)" />
-      <path data-arrow="k-tf" d="M 560 163 C 530 163, 526 176, 498 176" fill="none" stroke="var(--xv6-muted)" stroke-width="1.3" opacity="0.55" marker-end="url(#tp-arrMuted)" />
-      <path data-arrow="k-code" d="M 560 241 C 530 241, 526 232, 498 232" fill="none" stroke="var(--xv6-muted)" stroke-width="1.4" opacity="0.45" marker-end="url(#tp-arrMuted)" />
+      <path
+        data-arrow="k-tramp"
+        d="M 560 84 C 532 84, 526 106, 498 106"
+        fill="none"
+        stroke="var(--xv6-success)"
+        stroke-width="2.5"
+        marker-end="url(#tp-arrSucc)"></path>
+      <path
+        data-arrow="k-tf"
+        d="M 560 163 C 530 163, 526 176, 498 176"
+        fill="none"
+        stroke="var(--xv6-muted)"
+        stroke-width="1.3"
+        opacity="0.55"
+        marker-end="url(#tp-arrMuted)"></path>
+      <path
+        data-arrow="k-code"
+        d="M 560 241 C 530 241, 526 232, 498 232"
+        fill="none"
+        stroke="var(--xv6-muted)"
+        stroke-width="1.4"
+        opacity="0.45"
+        marker-end="url(#tp-arrMuted)"></path>
 
       <g data-crash-badge visibility="hidden">
-        <rect x="498" y="64" width="60" height="42" rx="6" fill="var(--xv6-error)" />
+        <rect x="498" y="64" width="60" height="42" rx="6" fill="var(--xv6-error)"></rect>
         <text x="528" y="82" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">查表失败</text>
         <text x="528" y="97" text-anchor="middle" font-size="10" fill="#ffffff">取指异常</text>
       </g>

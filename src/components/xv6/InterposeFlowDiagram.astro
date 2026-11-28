@@ -18,53 +18,109 @@ import './xv6-diagrams.css';
   </div>
 
   <div class="xv6-svg-wrap">
-    <svg viewBox="0 0 780 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="interpose 与 sandbox 系统调用拦截流程图">
+    <svg
+      viewBox="0 0 780 302"
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="interpose 与 sandbox 系统调用拦截流程图"
+    >
       <defs>
         <marker id="ip-arrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-primary)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-primary)"></path>
         </marker>
         <marker id="ip-arrW" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-warning)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-warning)"></path>
         </marker>
         <marker id="ip-arrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-success)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--xv6-success)"></path>
         </marker>
       </defs>
 
-      <rect x="4" y="4" width="772" height="122" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.2" />
+      <rect
+        x="4"
+        y="4"
+        width="772"
+        height="122"
+        rx="8"
+        fill="var(--xv6-card)"
+        stroke="var(--xv6-card-border)"
+        stroke-width="1.2"></rect>
       <text x="16" y="22" font-size="12" font-weight="600" fill="var(--xv6-fg)">用户态 (User Mode)</text>
 
-      <line x1="12" y1="142" x2="768" y2="142" stroke="var(--xv6-border)" stroke-width="1.2" stroke-dasharray="5 4" />
-      <rect x="275" y="132" width="230" height="20" rx="4" fill="var(--xv6-bg)" />
-      <text x="390" y="146" text-anchor="middle" font-size="11" fill="var(--xv6-muted)">用户态 / 内核态边界 (ecall / sret)</text>
+      <line x1="12" y1="142" x2="768" y2="142" stroke="var(--xv6-border)" stroke-width="1.2" stroke-dasharray="5 4"
+      ></line>
+      <rect x="275" y="132" width="230" height="20" rx="4" fill="var(--xv6-bg)"></rect>
+      <text x="390" y="146" text-anchor="middle" font-size="11" fill="var(--xv6-muted)"
+        >用户态 / 内核态边界 (ecall / sret)</text
+      >
 
-      <rect x="4" y="158" width="772" height="140" rx="8" fill="var(--xv6-card)" stroke="var(--xv6-card-border)" stroke-width="1.2" />
+      <rect
+        x="4"
+        y="158"
+        width="772"
+        height="140"
+        rx="8"
+        fill="var(--xv6-card)"
+        stroke="var(--xv6-card-border)"
+        stroke-width="1.2"></rect>
       <text x="16" y="176" font-size="12" font-weight="600" fill="var(--xv6-fg)">内核态 (Kernel Mode)</text>
 
       <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
         <g data-node="u1">
-          <rect x="14" y="34" width="144" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <rect
+            x="14"
+            y="34"
+            width="144"
+            height="76"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-primary)"
+            stroke-width="1.5"></rect>
           <text x="23" y="53" font-size="11" font-weight="700" fill="var(--xv6-primary)">① sandbox 启动</text>
           <text x="23" y="72" font-size="11" fill="var(--xv6-fg)">pid = fork()</text>
           <text x="23" y="92" font-size="11" fill="var(--xv6-muted)">父 wait(0), 子进沙箱</text>
         </g>
 
         <g data-node="u2">
-          <rect x="180" y="34" width="174" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.5" />
+          <rect
+            x="180"
+            y="34"
+            width="174"
+            height="76"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-warning)"
+            stroke-width="1.5"></rect>
           <text x="189" y="53" font-size="11" font-weight="700" fill="var(--xv6-warning)">② 子进程设置限制</text>
           <text x="189" y="72" font-size="11" fill="var(--xv6-fg)">interpose(32768,"README")</text>
           <text x="189" y="92" font-size="11" fill="var(--xv6-muted)">32768 = 1 &lt;&lt; SYS_open</text>
         </g>
 
         <g data-node="u3">
-          <rect x="376" y="34" width="166" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <rect
+            x="376"
+            y="34"
+            width="166"
+            height="76"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-primary)"
+            stroke-width="1.5"></rect>
           <text x="385" y="53" font-size="11" font-weight="700" fill="var(--xv6-primary)">③ 子进程换壳运行</text>
           <text x="385" y="72" font-size="11" fill="var(--xv6-fg)">exec("cat", argv)</text>
           <text x="385" y="92" font-size="11" fill="var(--xv6-muted)">加载目标程序 cat 代码</text>
         </g>
 
         <g data-node="u4">
-          <rect x="564" y="34" width="202" height="76" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-success)" stroke-width="1.5" />
+          <rect
+            x="564"
+            y="34"
+            width="202"
+            height="76"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-success)"
+            stroke-width="1.5"></rect>
           <text x="573" y="53" font-size="11" font-weight="700" fill="var(--xv6-success)">④ cat 发起 open() 调用</text>
           <text x="573" y="72" font-size="11" fill="var(--xv6-success)">open("README") → 返回 fd</text>
           <text x="573" y="92" font-size="11" fill="var(--xv6-error)">open("secret") → 返回 -1</text>
@@ -73,7 +129,15 @@ import './xv6-diagrams.css';
 
       <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
         <g data-node="k1">
-          <rect x="14" y="188" width="154" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <rect
+            x="14"
+            y="188"
+            width="154"
+            height="96"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-primary)"
+            stroke-width="1.5"></rect>
           <text x="23" y="206" font-size="11" font-weight="700" fill="var(--xv6-primary)">kfork() 策略继承</text>
           <text x="23" y="225" font-size="11" fill="var(--xv6-fg)">allocproc: mask=0</text>
           <text x="23" y="243" font-size="11" fill="var(--xv6-fg)">np-&gt;mask = p-&gt;mask</text>
@@ -82,7 +146,15 @@ import './xv6-diagrams.css';
         </g>
 
         <g data-node="k2">
-          <rect x="182" y="188" width="174" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-warning)" stroke-width="1.5" />
+          <rect
+            x="182"
+            y="188"
+            width="174"
+            height="96"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-warning)"
+            stroke-width="1.5"></rect>
           <text x="191" y="206" font-size="11" font-weight="700" fill="var(--xv6-warning)">sys_interpose()</text>
           <text x="191" y="225" font-size="11" fill="var(--xv6-fg)">argint(0, &amp;p-&gt;mask)</text>
           <text x="191" y="243" font-size="11" fill="var(--xv6-fg)">argstr(1, p-&gt;path)</text>
@@ -91,7 +163,15 @@ import './xv6-diagrams.css';
         </g>
 
         <g data-node="k3">
-          <rect x="370" y="188" width="154" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-primary)" stroke-width="1.5" />
+          <rect
+            x="370"
+            y="188"
+            width="154"
+            height="96"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-primary)"
+            stroke-width="1.5"></rect>
           <text x="379" y="206" font-size="11" font-weight="700" fill="var(--xv6-primary)">kexec() 替换映像</text>
           <text x="379" y="225" font-size="11" fill="var(--xv6-fg)">更换用户页表与代码</text>
           <text x="379" y="243" font-size="11" font-weight="600" fill="var(--xv6-primary)">不清空 mask / path</text>
@@ -100,7 +180,15 @@ import './xv6-diagrams.css';
         </g>
 
         <g data-node="k4">
-          <rect x="538" y="188" width="228" height="96" rx="6" fill="var(--xv6-bg)" stroke="var(--xv6-success)" stroke-width="1.5" />
+          <rect
+            x="538"
+            y="188"
+            width="228"
+            height="96"
+            rx="6"
+            fill="var(--xv6-bg)"
+            stroke="var(--xv6-success)"
+            stroke-width="1.5"></rect>
           <text x="547" y="206" font-size="11" font-weight="700" fill="var(--xv6-success)">syscall() 统一拦截点</text>
           <text x="547" y="225" font-size="11" fill="var(--xv6-fg)">命中 p-&gt;mask &amp; (1U&lt;&lt;num):</text>
           <text x="547" y="243" font-size="11" fill="var(--xv6-fg)">比对 argstr(0) == p-&gt;path</text>
@@ -109,14 +197,62 @@ import './xv6-diagrams.css';
         </g>
       </g>
 
-      <path data-arrow="1a" d="M 68 110 L 68 186" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#ip-arrP)" />
-      <path data-arrow="1b" d="M 134 188 C 134 148, 214 148, 214 112" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#ip-arrP)" />
-      <path data-arrow="2a" d="M 268 110 L 268 186" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#ip-arrW)" />
-      <path data-arrow="2b" d="M 326 188 C 326 148, 408 148, 408 112" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#ip-arrW)" />
-      <path data-arrow="3a" d="M 456 110 L 456 186" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#ip-arrP)" />
-      <path data-arrow="3b" d="M 498 188 C 498 148, 594 148, 594 112" fill="none" stroke="var(--xv6-primary)" stroke-width="2" marker-end="url(#ip-arrP)" />
-      <path data-arrow="4a" d="M 636 110 L 636 186" fill="none" stroke="var(--xv6-warning)" stroke-width="2" marker-end="url(#ip-arrW)" />
-      <path data-arrow="4b" d="M 702 188 L 702 112" fill="none" stroke="var(--xv6-success)" stroke-width="2" marker-end="url(#ip-arrS)" />
+      <path
+        data-arrow="1a"
+        d="M 68 110 L 68 186"
+        fill="none"
+        stroke="var(--xv6-primary)"
+        stroke-width="2"
+        marker-end="url(#ip-arrP)"></path>
+      <path
+        data-arrow="1b"
+        d="M 134 188 C 134 148, 214 148, 214 112"
+        fill="none"
+        stroke="var(--xv6-primary)"
+        stroke-width="2"
+        marker-end="url(#ip-arrP)"></path>
+      <path
+        data-arrow="2a"
+        d="M 268 110 L 268 186"
+        fill="none"
+        stroke="var(--xv6-warning)"
+        stroke-width="2"
+        marker-end="url(#ip-arrW)"></path>
+      <path
+        data-arrow="2b"
+        d="M 326 188 C 326 148, 408 148, 408 112"
+        fill="none"
+        stroke="var(--xv6-warning)"
+        stroke-width="2"
+        marker-end="url(#ip-arrW)"></path>
+      <path
+        data-arrow="3a"
+        d="M 456 110 L 456 186"
+        fill="none"
+        stroke="var(--xv6-primary)"
+        stroke-width="2"
+        marker-end="url(#ip-arrP)"></path>
+      <path
+        data-arrow="3b"
+        d="M 498 188 C 498 148, 594 148, 594 112"
+        fill="none"
+        stroke="var(--xv6-primary)"
+        stroke-width="2"
+        marker-end="url(#ip-arrP)"></path>
+      <path
+        data-arrow="4a"
+        d="M 636 110 L 636 186"
+        fill="none"
+        stroke="var(--xv6-warning)"
+        stroke-width="2"
+        marker-end="url(#ip-arrW)"></path>
+      <path
+        data-arrow="4b"
+        d="M 702 188 L 702 112"
+        fill="none"
+        stroke="var(--xv6-success)"
+        stroke-width="2"
+        marker-end="url(#ip-arrS)"></path>
     </svg>
   </div>
 
