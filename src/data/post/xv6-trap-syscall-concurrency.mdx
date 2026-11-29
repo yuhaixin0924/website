@@ -1,7 +1,7 @@
 ---
 publishDate: 2026-11-28T00:00:00Z
-title: 'xv6 核心笔记：Trap、System Call 与并发机制'
-excerpt: '基于 MIT 6.S081（xv6-labs-2025），梳理用户态与内核态切换机制、系统调用与时钟中断实操，以及多核锁与并发同步。'
+title: 'xv6 笔记:Trap、System Call与并发机制'
+excerpt: '基于MIT 6.S081(xv6-labs-2025)，梳理系统调用与时钟中断实操，以及锁与并发同步。'
 image: '../../assets/images/xv6-cover.jpg'
 category: '操作系统'
 tags: ['xv6', 'RISC-V', '操作系统', '并发']
@@ -12,8 +12,6 @@ import TrampolinePageTableDiagram from '~/components/xv6/TrampolinePageTableDiag
 import InterposeFlowDiagram from '~/components/xv6/InterposeFlowDiagram.astro';
 import SetYieldFlowDiagram from '~/components/xv6/SetYieldFlowDiagram.astro';
 import SigalarmFlowDiagram from '~/components/xv6/SigalarmFlowDiagram.astro';
-
-> 基于 MIT 6.S081 / xv6-labs-2025（RISC-V）与课程实验整理。全文分为上下两篇：上篇梳理用户态与内核态切换（Trap / System Call）的核心机制与四个内核实操，下篇系统整理 xv6 的并发原语、同步模式与多核锁优化。
 
 ---
 
@@ -619,14 +617,3 @@ void *kalloc(void) {
 3. **为何必须先 `release(&kmem[id].lock)` 再窃取**：若 CPU 0 持 `kmem[0].lock` 抢 `kmem[1].lock`，同时 CPU 1 持 `kmem[1].lock` 抢 `kmem[0].lock`，就会触发 AB-BA 死锁。因为窃取不需要同时持有两把锁，先放再拿可保证**任意时刻最多持有一把链表锁**，从根源消除死锁。
 
 ---
-
-### 8. 全景速查
-
-| 层次                  | 核心机制                                                                  | 解决的问题                                                 |
-| :-------------------- | :------------------------------------------------------------------------ | :--------------------------------------------------------- |
-| **特权边界层**        | `stvec`、`TRAMPOLINE`、`TRAPFRAME`、`uservec`/`userret`                   | 用户态与内核态隔离、切换页表时指令流连续、寄存器与参数中转 |
-| **Trap 与系统调用层** | `usertrap()` 分流、`syscall()`、`interpose`、`set_yield`、`sigalarm`      | 系统调用分发与拦截、中断驱动抢占调度、用户态定时回调       |
-| **硬件同步层**        | `amoswap`、`fence`、开关中断                                              | 指令交错、乱序重排、单核中断死锁                           |
-| **内核原语层**        | `spinlock`、`sleeplock`、`sleep/wakeup` 锁交接                            | 短/长临界区互斥、消灭丢失唤醒                              |
-| **同步模式层**        | Monitor 骨架、生产者-消费者、读写锁（Lightswitch / 写者优先 / Turnstile） | 守住跨变量不变量、兼顾吞吐与防饥饿                         |
-| **工程优化层**        | Per-CPU 分片 + Work Stealing + 单锁防死锁                                 | 降低锁粒度，消除多核锁竞争                                 |
